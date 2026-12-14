@@ -9,6 +9,7 @@ import type { TimeBlockInput } from '@/db/timeBlocks';
 import { useSubmitGuard } from '@/hooks/useSubmitGuard';
 import { colors, font, radius } from '@/lib/colors';
 import * as haptics from '@/lib/haptics';
+import { usualFrom, type Routine } from '@/lib/routines';
 import { formatDuration } from '@/lib/time';
 import { clockAfter } from '@/lib/timeInput';
 import type { Category } from '@/lib/types';
@@ -26,6 +27,8 @@ interface Props {
   start: Date;
   now: Date;
   categories: Category[];
+  /** Repeated entries — the ones that usually start here are offered as one tap. */
+  routines: Routine[];
   add: (input: TimeBlockInput) => Promise<number>;
   remove: (id: number) => Promise<void>;
   onClose: () => void;
@@ -42,7 +45,7 @@ interface Step {
  * Picking the activity saves that stretch and moves on to the next, until the day
  * is caught up to now. Back undoes the last one; Skip leaves a gap on purpose.
  */
-export function WalkthroughSheet({ visible, start, now, categories, add, remove, onClose }: Props) {
+export function WalkthroughSheet({ visible, start, now, categories, routines, add, remove, onClose }: Props) {
   const [cursor, setCursor] = useState(start);
   const [untilChoice, setUntil] = useState<Date | null>(null);
   const [steps, setSteps] = useState<Step[]>([]);
@@ -79,6 +82,10 @@ export function WalkthroughSheet({ visible, start, now, categories, add, remove,
   const caughtUp = left <= CAUGHT_UP;
   const until = untilChoice ?? addMinutes(cursor, Math.max(15, Math.min(60, left)));
   const loggedMinutes = steps.reduce((sum, s) => sum + s.minutes, 0);
+  const usual = usualFrom(routines, cursor, now).flatMap((u) => {
+    const category = categories.find((c) => c.id === u.categoryId && c.isActive);
+    return category ? [{ category, until: u.until }] : [];
+  });
 
   function advance(to: Date) {
     setCursor(to);
@@ -86,13 +93,13 @@ export function WalkthroughSheet({ visible, start, now, categories, add, remove,
     setNotice(null);
   }
 
-  function logAs(category: Category) {
-    if (until <= cursor) {
+  function logAs(category: Category, end: Date = until) {
+    if (end <= cursor) {
       setNotice('The end has to be after the start.');
       return;
     }
     const from = cursor;
-    const to = until;
+    const to = end;
     submit(async () => {
       try {
         const id = await add({ startTime: from.toISOString(), endTime: to.toISOString(), categoryId: category.id, note: null });
@@ -185,6 +192,32 @@ export function WalkthroughSheet({ visible, start, now, categories, add, remove,
             </View>
           </View>
 
+          {usual.length > 0 ? (
+            <>
+              <Text style={styles.question}>Your usual</Text>
+              <View style={styles.usualList}>
+                {usual.map(({ category, until: end }) => (
+                  <Pressable
+                    key={`${category.id}-${end.getTime()}`}
+                    style={({ pressed }) => [styles.usual, pressed && styles.usualPressed]}
+                    onPress={() => logAs(category, end)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Log ${category.name} until ${format(end, 'h:mm a')}`}
+                  >
+                    <View style={[styles.dot, { backgroundColor: category.color }]} />
+                    <Text style={styles.usualName} numberOfLines={1}>
+                      {category.name}
+                    </Text>
+                    <Text style={styles.usualUntil}>
+                      until {isSameDay(end, cursor) ? '' : `${format(end, 'EEE')} `}
+                      {format(end, 'h:mm a')}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          ) : null}
+
           <Text style={styles.question}>What were you doing? Tap to log it.</Text>
           <View style={styles.grid}>
             {categories
@@ -264,6 +297,19 @@ const styles = StyleSheet.create({
   },
   optionPressed: { backgroundColor: colors.roseTint },
   dot: { width: 9, height: 9, borderRadius: 5 },
+  usualList: { gap: 8 },
+  usual: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.roseTint,
+    borderRadius: radius.control,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+  },
+  usualPressed: { opacity: 0.6 },
+  usualName: { flex: 1, fontFamily: font.semibold, fontSize: 13, color: colors.roseDeep },
+  usualUntil: { fontFamily: font.medium, fontSize: 12.5, color: colors.roseDeep, fontVariant: ['tabular-nums'] },
   optionLabel: { flex: 1, fontFamily: font.medium, fontSize: 13, color: colors.ink },
 
   banner: { marginTop: 12 },

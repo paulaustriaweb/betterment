@@ -1,4 +1,4 @@
-import { findRoutines, shortClock } from '../routines';
+import { findRoutines, shortClock, usualFrom, type Routine } from '../routines';
 import type { TimeBlock } from '../types';
 
 function block(id: number, start: string, end: string, categoryId: number): TimeBlock {
@@ -38,5 +38,39 @@ describe('shortClock', () => {
     [{ hour: 0, minute: 15, meridiem: 'am' as const }, '12:15a'],
   ])('formats %o as %s', (clock, expected) => {
     expect(shortClock(clock)).toBe(expected);
+  });
+});
+
+describe('usualFrom', () => {
+  const sleep: Routine = {
+    categoryId: 4,
+    start: { hour: 23, minute: 0, meridiem: 'pm' },
+    end: { hour: 7, minute: 0, meridiem: 'am' },
+    count: 5,
+  };
+  const work: Routine = {
+    categoryId: 1,
+    start: { hour: 9, minute: 0, meridiem: 'am' },
+    end: { hour: 17, minute: 0, meridiem: 'pm' },
+    count: 3,
+  };
+
+  it('offers the usual that starts near here, running to its usual end', () => {
+    const steps = usualFrom([sleep, work], new Date('2026-12-13T23:15:00'), new Date('2026-12-14T21:00:00'));
+    expect(steps).toEqual([{ categoryId: 4, until: new Date('2026-12-14T07:00:00') }]);
+  });
+
+  it('counts closeness across midnight', () => {
+    const late = { ...sleep, start: { hour: 23, minute: 50, meridiem: 'pm' as const } };
+    const steps = usualFrom([late], new Date('2026-12-14T00:10:00'), new Date('2026-12-14T21:00:00'));
+    expect(steps).toEqual([{ categoryId: 4, until: new Date('2026-12-14T07:00:00') }]);
+  });
+
+  it('skips one that would end in the future', () => {
+    expect(usualFrom([work], new Date('2026-12-14T09:00:00'), new Date('2026-12-14T12:00:00'))).toEqual([]);
+  });
+
+  it('skips one that starts far from here', () => {
+    expect(usualFrom([work], new Date('2026-12-14T13:00:00'), new Date('2026-12-14T21:00:00'))).toEqual([]);
   });
 });

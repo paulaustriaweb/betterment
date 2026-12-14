@@ -483,6 +483,13 @@ survived.
   (iPhone 13 / XR / SE minus notch and home bar) on Overview, Money and Goals.
 - 2026-09-27 optimisation: web bundle 1,717 → ~1,510 KB (date-fns per-function imports,
   `notifications.web.ts` stub instead of expo-notifications).
+- **Friction pass (2026-12-14):** the launch sequence plays once a day (inline script in
+  `+html.tsx` marks the day in localStorage; later opens hide it as soon as the app is
+  ready). Overview's button opens the walkthrough whenever 30m+ is unlogged since the
+  last entry (`lib/walk.ts`, shared with Log). The walkthrough offers "your usual" entries
+  that start near where it is, as one tap to their usual end (`usualFrom`, `lib/routines.ts`).
+  iPhone Shortcuts can't open a home-screen web app (it opens Safari, whose storage is
+  separate) — don't suggest it as the nightly nudge.
 - Launch screen in `+html.tsx` (removed by `hideLaunchScreen` once ready), persistent
   storage requested on web, backup-due dot on Settings (`lib/backupDue.ts`), header
   respects the top safe-area inset.

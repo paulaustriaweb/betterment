@@ -1,6 +1,7 @@
 import { addDays } from 'date-fns/addDays';
 import { addMonths } from 'date-fns/addMonths';
 import { addWeeks } from 'date-fns/addWeeks';
+import { differenceInMinutes } from 'date-fns/differenceInMinutes';
 import { eachDayOfInterval } from 'date-fns/eachDayOfInterval';
 import { format } from 'date-fns/format';
 import { isSameDay } from 'date-fns/isSameDay';
@@ -25,7 +26,7 @@ import { DisclosureRow, PrimaryButton, RangePills, ScreenHeader, StatCard } from
 import { useCategories } from '@/hooks/useCategories';
 import { useNow } from '@/hooks/useNow';
 import { useSetting } from '@/hooks/useSettings';
-import { useTimeBlocksForRange, useTrackingStart } from '@/hooks/useTimeBlocks';
+import { useLastTimeBlock, useTimeBlocksForRange, useTrackingStart } from '@/hooks/useTimeBlocks';
 import { colors, font, spacing, type } from '@/lib/colors';
 import { fitFontSize } from '@/lib/fit';
 import { backupDue } from '@/lib/backupDue';
@@ -33,6 +34,7 @@ import { dailyColumns, hourlyColumns } from '@/lib/chartData';
 import { awakeLate, biggestChange, compareSlices } from '@/lib/insights';
 import { buildReport } from '@/lib/report';
 import { evaluateTargets, parseTargets } from '@/lib/targets';
+import { walkStart } from '@/lib/walk';
 import { capAtNow, formatDuration, formatHoursPadded, greeting, minutesByCategory } from '@/lib/time';
 
 /**
@@ -58,6 +60,7 @@ export default function OverviewScreen() {
   const weekStartsOn = weekStartSetting === '1' ? 1 : 0;
   const categories = useCategories();
   const trackingStart = useTrackingStart();
+  const lastBlock = useLastTimeBlock();
   const [lastBackup] = useSetting('last_backup_at', '');
   const needsBackup = backupDue(lastBackup ? new Date(lastBackup) : null, trackingStart, now);
 
@@ -165,6 +168,10 @@ export default function OverviewScreen() {
   const share = (minutes: number) => (sliceTotal > 0 ? Math.round((minutes / sliceTotal) * 100) : 0);
   const leader = report.slices[0];
   const isToday = range === 'today';
+  // Half an hour or more since the last entry: the button goes straight into the
+  // walkthrough, not the form — the night's logging is one tap from opening the app.
+  const lastEnd = lastBlock ? new Date(lastBlock.endTime) : null;
+  const behind = differenceInMinutes(now, walkStart(lastEnd, now)) >= 30;
 
   // The header already carries today's date; the hero says what span it covers.
   const rangeCaption = isToday
@@ -294,9 +301,9 @@ export default function OverviewScreen() {
 
         <View style={styles.action}>
           <PrimaryButton
-            label={isToday && !leader ? 'Log your day' : 'Add time'}
+            label={behind ? 'Log your day' : 'Add time'}
             onPress={() =>
-              isToday && !leader
+              behind
                 ? router.push({ pathname: '/log', params: { walk: '1', n: String(Date.now()) } })
                 : router.push('/log')
             }

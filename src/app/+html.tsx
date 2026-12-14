@@ -3,6 +3,15 @@ import type { PropsWithChildren } from 'react';
 
 import { colors } from '@/lib/colors';
 
+const QUICK_LAUNCH = `try {
+  var today = new Date().toDateString();
+  if (localStorage.getItem('betterment-launch-day') === today) {
+    document.getElementById('launch').classList.add('quick');
+  } else {
+    localStorage.setItem('betterment-launch-day', today);
+  }
+} catch (e) {}`;
+
 /**
  * The HTML shell for the web build — the shipping target (CLAUDE.md §13). Without
  * the apple-mobile-web-app tags, "Add to Home Screen" gives a Safari chrome and a
@@ -79,6 +88,10 @@ export default function Root({ children }: PropsWithChildren) {
 @keyframes launch-shimmer { to { transform: translateX(300%); } }
 @keyframes launch-rise { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes launch-fade { from { opacity: 0; } to { opacity: 1; } }
+/* Already played today: show the finished mark and get out of the way. */
+#launch.quick .mark, #launch.quick .name, #launch.quick .tag, #launch.quick .status, #launch.quick .day i {
+  animation: none; transform: none; opacity: 1; }
+#launch.quick, #launch.quick.gone .mark { transition: opacity 160ms linear; transform: none; }
 @media (prefers-reduced-motion: reduce) {
   #launch .mark, #launch .name, #launch .tag, #launch .status, #launch .day i { animation: none; transform: none; opacity: 1; }
   #launch .day::after { display: none; }
@@ -105,6 +118,9 @@ export default function Root({ children }: PropsWithChildren) {
             Starting up…
           </div>
         </div>
+        {/* The full sequence plays on the first open of the day only. Runs before any
+            JavaScript bundle so the animation never starts and then cuts. */}
+        <script dangerouslySetInnerHTML={{ __html: QUICK_LAUNCH }} />
         {children}
       </body>
     </html>

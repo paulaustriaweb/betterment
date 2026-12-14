@@ -1,7 +1,8 @@
 /**
  * The launch screen lives in the HTML itself (+html.tsx) so it shows the instant the
- * page opens. Its sequence takes about two seconds to play; it stays at least that
- * long so opening the app feels like opening it, not a flicker. Tap to skip.
+ * page opens. Its sequence takes about two seconds to play; on the first open of the
+ * day it stays at least that long. Later opens go as soon as the app is ready — a
+ * quick log mid-day shouldn't sit through it again. Tap to skip.
  */
 const MIN_VISIBLE_MS = 2100;
 /** Reduce Motion: nothing to watch, so no reason to wait long. */
@@ -44,8 +45,11 @@ export function hideLaunchScreen(): void {
   if (ready) return;
   ready = true;
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  // Already played today (+html.tsx marks it): nothing to wait for.
+  const quick = launch()?.classList.contains('quick') ?? false;
+  const min = quick ? 0 : reduced ? MIN_VISIBLE_REDUCED_MS : MIN_VISIBLE_MS;
   // performance.now() counts from navigation start, so a slow load waits no longer.
-  const wait = skipped ? 0 : Math.max(0, (reduced ? MIN_VISIBLE_REDUCED_MS : MIN_VISIBLE_MS) - performance.now());
+  const wait = skipped ? 0 : Math.max(0, min - performance.now());
   setTimeout(() => setLaunchStatus('Ready'), Math.max(0, wait - 380));
   setTimeout(finish, wait);
 }

@@ -1,4 +1,4 @@
-import type { Clock } from './timeInput';
+import { clockAfter, type Clock } from './timeInput';
 import type { TimeBlock } from './types';
 
 export interface Routine {
@@ -44,4 +44,33 @@ export function shortClock(clock: Clock): string {
   const h = clock.hour % 12 || 12;
   const m = clock.minute ? `:${String(clock.minute).padStart(2, '0')}` : '';
   return `${h}${m}${clock.hour < 12 ? 'a' : 'p'}`;
+}
+
+export interface UsualStep {
+  categoryId: number;
+  until: Date;
+}
+
+/** How far a routine's usual start may be from where the walk is and still count. */
+const NEAR_MINUTES = 30;
+
+/**
+ * Usual entries that would carry on from `from`: ones that normally start within half
+ * an hour of it on the clock. Each runs to its usual end — only if that's already past,
+ * so nothing gets logged into the future. "Sleep until 7:00 AM" as one tap.
+ */
+export function usualFrom(routines: Routine[], from: Date, now: Date, limit = 2): UsualStep[] {
+  const at = from.getHours() * 60 + from.getMinutes();
+  const out: UsualStep[] = [];
+  for (const r of routines) {
+    const start = r.start.hour * 60 + r.start.minute;
+    const apart = Math.abs(start - at);
+    if (Math.min(apart, 1440 - apart) > NEAR_MINUTES) continue;
+    const until = clockAfter(r.end, from);
+    if (until > now) continue;
+    if (out.some((s) => s.categoryId === r.categoryId && s.until.getTime() === until.getTime())) continue;
+    out.push({ categoryId: r.categoryId, until });
+    if (out.length === limit) break;
+  }
+  return out;
 }

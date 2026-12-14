@@ -2,7 +2,6 @@ import { addDays } from 'date-fns/addDays';
 import { addHours } from 'date-fns/addHours';
 import { addMinutes } from 'date-fns/addMinutes';
 import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
-import { differenceInHours } from 'date-fns/differenceInHours';
 import { differenceInMinutes } from 'date-fns/differenceInMinutes';
 import { format } from 'date-fns/format';
 import { isSameDay } from 'date-fns/isSameDay';
@@ -39,6 +38,7 @@ import { copyDay } from '@/lib/copyDay';
 import { findRoutines, type Routine } from '@/lib/routines';
 import { detectOverlap, formatDuration } from '@/lib/time';
 import { clockAfter, clockNear, type Clock } from '@/lib/timeInput';
+import { chainPoint, walkStart as walkStartFrom } from '@/lib/walk';
 import type { TimeBlock } from '@/lib/types';
 
 const STEP = 15;
@@ -91,23 +91,13 @@ export default function LogScreen() {
   const [defaultDurationSetting] = useSetting('default_duration', '60');
   const defaultDuration = clampDuration(Number(defaultDurationSetting) || 60);
 
-  // Where the last entry ended, if that's recent and not in the future.
-  const chainPoint = useMemo(() => {
-    if (!lastBlock) return null;
-    const end = new Date(lastBlock.endTime);
-    return end <= now && differenceInHours(now, end) < 36 ? end : null;
-  }, [lastBlock, now]);
+  const lastEnd = lastBlock ? lastBlock.endTime : null;
   // Carry on from the last entry; otherwise end the new one at now.
   const defaultFrom = useMemo(
-    () => chainPoint ?? floorToStep(addMinutes(now, -defaultDuration)),
-    [chainPoint, now, defaultDuration]
+    () => chainPoint(lastEnd ? new Date(lastEnd) : null, now) ?? floorToStep(addMinutes(now, -defaultDuration)),
+    [lastEnd, now, defaultDuration]
   );
-  // A walkthrough with nothing to carry on from starts at the top of the day being
-  // logged — before 5 AM, that's still yesterday.
-  const walkStart = useMemo(
-    () => chainPoint ?? startOfDay(now.getHours() < 5 ? subDays(now, 1) : now),
-    [chainPoint, now]
-  );
+  const walkStart = useMemo(() => walkStartFrom(lastEnd ? new Date(lastEnd) : null, now), [lastEnd, now]);
   const toLog = differenceInMinutes(now, walkStart);
 
   // null = untouched, follow the default. Data loads after the first render, so a
@@ -128,7 +118,7 @@ export default function LogScreen() {
   const recentStart = useMemo(() => subDays(startOfDay(now), 21), [now]);
   const recentEnd = useMemo(() => addDays(startOfDay(now), 1), [now]);
   const { blocks: recent } = useTimeBlocksForRange(recentStart, recentEnd);
-  const routines = useMemo(() => findRoutines(recent), [recent]);
+  const routines = useMemo(() => findRoutines(recent, 10), [recent]);
   // `day` is rebuilt every render; pin it to its timestamp so the memo below holds.
   const dayMs = day.getTime();
   const targetDay = useMemo(() => new Date(dayMs), [dayMs]);
@@ -451,7 +441,7 @@ export default function LogScreen() {
           </View>
         </Card>
 
-        {editingId ? null : <RoutineChips routines={routines} categories={categories} onPick={applyRoutine} />}
+        {editingId ? null : <RoutineChips routines={routines.slice(0, 3)} categories={categories} onPick={applyRoutine} />}
 
         <Text style={styles.sectionLabel}>What were you doing?</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
@@ -534,6 +524,7 @@ export default function LogScreen() {
         start={walkStart}
         now={now}
         categories={categories}
+        routines={routines}
         add={add}
         remove={remove}
         onClose={() => {
