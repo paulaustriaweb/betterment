@@ -29,11 +29,6 @@ export async function listTimeBlocksForRange(rangeStartIso: string, rangeEndIso:
   return rows.map(toTimeBlock);
 }
 
-export async function getLastTimeBlock(): Promise<TimeBlock | null> {
-  const row = await getDb().getFirstAsync<TimeBlockRow>('SELECT * FROM time_blocks ORDER BY end_time DESC LIMIT 1');
-  return row ? toTimeBlock(row) : null;
-}
-
 /** When the very first entry starts — the moment tracking began. Null before any. */
 export async function getFirstStart(): Promise<string | null> {
   const row = await getDb().getFirstAsync<{ first: string | null }>('SELECT MIN(start_time) AS first FROM time_blocks');

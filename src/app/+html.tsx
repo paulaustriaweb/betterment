@@ -23,7 +23,7 @@ export default function Root({ children }: PropsWithChildren) {
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-        {/* viewport-fit=cover so the blush ground runs under the notch and home indicator. */}
+        {/* viewport-fit=cover so the background runs under the notch and home indicator. */}
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         {/* The page title is set with <Head> in _layout.tsx — react-helmet renders its
             own <title> here first, and the first one in the document wins. */}
@@ -66,10 +66,10 @@ export default function Root({ children }: PropsWithChildren) {
 }
 #launch .day i { display: block; height: 100%; transform: scaleX(0); transform-origin: left;
   animation: launch-fill 320ms cubic-bezier(.2,.8,.2,1) forwards; }
-#launch .day i:nth-child(1) { flex: 3; background: #5E6BA8; animation-delay: .45s; }
-#launch .day i:nth-child(2) { flex: 3; background: #5271C4; animation-delay: .72s; }
-#launch .day i:nth-child(3) { flex: 2; background: #4E9B77; animation-delay: .99s; }
-#launch .day i:nth-child(4) { flex: 2; background: #CE9440; animation-delay: 1.26s; }
+#launch .day i:nth-child(1) { flex: 3; background: #344F8F; animation-delay: .45s; }
+#launch .day i:nth-child(2) { flex: 3; background: #2282FB; animation-delay: .72s; }
+#launch .day i:nth-child(3) { flex: 2; background: #3FB8A4; animation-delay: .99s; }
+#launch .day i:nth-child(4) { flex: 2; background: #D8A02C; animation-delay: 1.26s; }
 #launch .day::after {
   content: ''; position: absolute; top: 0; bottom: 0; width: 40%;
   background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
@@ -101,7 +101,7 @@ export default function Root({ children }: PropsWithChildren) {
       </head>
       <body>
         {/* Shown the instant the page opens, before any JavaScript — the bundle is
-            1.7 MB and a phone takes a moment. The app narrates its real loading steps
+            1.5 MB and a phone takes a moment. The app narrates its real loading steps
             into #launch-status and removes the screen once it's ready. Tap to skip. */}
         <div id="launch" aria-hidden="true">
           <div className="mark">

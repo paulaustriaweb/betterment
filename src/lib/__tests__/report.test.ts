@@ -29,7 +29,7 @@ describe('buildReport', () => {
 
   it('has nothing to report before any entry exists', () => {
     const r = buildReport([], weekStart, weekEnd, at('2026-09-24T12:00:00'), null);
-    expect(r).toEqual({ logged: 0, slices: [], trackedDays: 0, unloggedPast: 0, loggedUntil: null });
+    expect(r).toEqual({ logged: 0, slices: [], trackedDays: 0, unloggedPast: 0 });
   });
 
   it('sorts categories largest first', () => {
@@ -44,7 +44,6 @@ describe('buildReport', () => {
       { categoryId: 1, minutes: 180 },
       { categoryId: 3, minutes: 60 },
     ]);
-    expect(r.loggedUntil).toEqual(at('2026-09-24T13:00:00'));
   });
 
   it('counts a range that is already over in full', () => {

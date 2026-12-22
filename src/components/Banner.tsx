@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '@/lib/colors';
+import { colors, radius, type } from '@/lib/colors';
 import { AlertIcon } from './icons';
 
 /**
@@ -10,7 +10,7 @@ import { AlertIcon } from './icons';
 export function Banner({ message }: { message: string }) {
   return (
     <View style={styles.wrap}>
-      <AlertIcon color={colors.danger} size={16} />
+      <AlertIcon color={colors.danger} size={18} />
       <Text style={styles.text}>{message}</Text>
     </View>
   );
@@ -21,11 +21,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     alignItems: 'flex-start',
-    backgroundColor: '#FBE4E4',
-    borderWidth: 1,
-    borderColor: '#EFC2C2',
-    borderRadius: 10,
+    backgroundColor: '#FBE9E7',
+    borderRadius: radius.control,
     padding: 12,
   },
-  text: { flex: 1, fontSize: 12, color: colors.danger, lineHeight: 17 },
+  text: { ...type.sub, flex: 1, color: colors.danger, lineHeight: 20 },
 });

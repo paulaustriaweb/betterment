@@ -9,7 +9,7 @@ export interface Slice {
   minutes: number;
 }
 
-/** What a range looked like — the report Overview shows. */
+/** What a range looked like — the report Trends shows. */
 export interface Report {
   /** Minutes logged in the range, up to now. Overlaps counted once. */
   logged: number;
@@ -22,8 +22,6 @@ export interface Report {
    * it's logged at night, so a gap at 3 PM isn't missing yet.
    */
   unloggedPast: number;
-  /** Where the latest entry in the range ends — where tonight's logging picks up. */
-  loggedUntil: Date | null;
 }
 
 export function buildReport(
@@ -49,11 +47,5 @@ export function buildReport(
     unloggedPast = unloggedBetween(blocks, from, capAtNow(rangeEnd, startOfDay(now)));
   }
 
-  let loggedUntil: Date | null = null;
-  for (const b of blocks) {
-    const end = new Date(b.endTime);
-    if (new Date(b.startTime) < rangeEnd && (!loggedUntil || end > loggedUntil)) loggedUntil = end;
-  }
-
-  return { logged, slices, trackedDays, unloggedPast, loggedUntil };
+  return { logged, slices, trackedDays, unloggedPast };
 }

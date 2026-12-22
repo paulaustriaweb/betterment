@@ -39,13 +39,6 @@ export function findRoutines(blocks: TimeBlock[], limit = 3): Routine[] {
     .map(({ categoryId, start, end, count }) => ({ categoryId, start, end, count }));
 }
 
-/** "11p–7a", "9:30a–12p" — short enough for a chip. */
-export function shortClock(clock: Clock): string {
-  const h = clock.hour % 12 || 12;
-  const m = clock.minute ? `:${String(clock.minute).padStart(2, '0')}` : '';
-  return `${h}${m}${clock.hour < 12 ? 'a' : 'p'}`;
-}
-
 export interface UsualStep {
   categoryId: number;
   until: Date;

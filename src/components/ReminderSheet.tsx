@@ -1,9 +1,9 @@
 import { format } from 'date-fns/format';
 import { useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useSetting } from '@/hooks/useSettings';
-import { colors, font } from '@/lib/colors';
+import { colors, type } from '@/lib/colors';
 import {
   cancelNightlyReminder,
   formatReminderTime,
@@ -12,7 +12,7 @@ import {
   scheduleNightlyReminder,
 } from '@/lib/notifications';
 import { useToast } from './Toast';
-import { Sheet, Stepper } from './ui';
+import { Sheet, Stepper, Toggle } from './ui';
 
 const STEP = 15;
 
@@ -72,7 +72,7 @@ export function ReminderSheet({ visible, onClose }: { visible: boolean; onClose:
   }
 
   return (
-    <Sheet visible={visible} title="Nightly reminder" subtitle="One nudge, then it leaves you alone" onClose={onClose}>
+    <Sheet visible={visible} title="Nightly reminder" onClose={onClose}>
       <View style={styles.toggleRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.toggleTitle}>Remind me each night</Text>
@@ -80,14 +80,7 @@ export function ReminderSheet({ visible, onClose }: { visible: boolean; onClose:
             {remindersSupported ? (on ? 'On' : 'Off') : 'Unavailable here'}
           </Text>
         </View>
-        <Switch
-          value={on}
-          onValueChange={toggle}
-          disabled={!remindersSupported}
-          trackColor={{ true: colors.rose, false: '#E4CBD4' }}
-          thumbColor={colors.surface}
-          accessibilityLabel="Remind me each night"
-        />
+        <Toggle label="Remind me each night" value={on} onChange={toggle} disabled={!remindersSupported} />
       </View>
 
       <View style={styles.timeRow}>
@@ -107,8 +100,8 @@ export function ReminderSheet({ visible, onClose }: { visible: boolean; onClose:
 
       {!remindersSupported ? (
         <Text style={styles.note}>
-          A home-screen web app gets no scheduled notifications on iOS, so this can&apos;t fire here. Seeing the
-          empty hours on Your day is what actually gets you logging anyway.
+          A home-screen web app gets no scheduled notifications on iOS, so this can&apos;t fire here. A daily
+          alarm on your phone does the same job.
         </Text>
       ) : denied ? (
         <Text style={styles.denied}>
@@ -116,8 +109,8 @@ export function ReminderSheet({ visible, onClose }: { visible: boolean; onClose:
         </Text>
       ) : (
         <Text style={styles.note}>
-          iOS won&apos;t let this ring through silent mode or force you to answer. It&apos;s a nudge — seeing
-          the empty hours on Your day is what actually gets you logging.
+          iOS won&apos;t let this ring through silent mode or force you to answer. It&apos;s one nudge
+          a night.
         </Text>
       )}
     </Sheet>
@@ -125,23 +118,14 @@ export function ReminderSheet({ visible, onClose }: { visible: boolean; onClose:
 }
 
 const styles = StyleSheet.create({
-  toggleRow: { flexDirection: 'row', alignItems: 'center', marginTop: 20 },
-  toggleTitle: { fontFamily: font.semibold, fontSize: 14, color: colors.ink },
-  toggleHint: { fontFamily: font.regular, fontSize: 11.5, color: colors.inkSoft, marginTop: 2 },
-
-  timeRow: { flexDirection: 'row', alignItems: 'center', marginTop: 22 },
-  timeLabel: { fontFamily: font.regular, fontSize: 11.5, color: colors.inkSoft },
-  timeValue: {
-    fontFamily: font.bold,
-    fontSize: 32,
-    letterSpacing: -1.2,
-    color: colors.ink,
-    marginTop: 3,
-    fontVariant: ['tabular-nums'],
-  },
-  timeValueOff: { color: colors.inkFaint },
-  steppers: { flexDirection: 'row', gap: 8 },
-
-  note: { fontFamily: font.regular, fontSize: 11.5, color: colors.inkSoft, lineHeight: 17, marginTop: 22 },
-  denied: { fontFamily: font.medium, fontSize: 11.5, color: colors.danger, lineHeight: 17, marginTop: 22 },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 },
+  toggleTitle: { ...type.body, color: colors.ink },
+  toggleHint: { ...type.sub, color: colors.inkSoft, marginTop: 1 },
+  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line },
+  timeLabel: { ...type.sub, color: colors.inkSoft },
+  timeValue: { ...type.display, fontSize: 28, color: colors.ink },
+  timeValueOff: { color: colors.inkSoft },
+  steppers: { flexDirection: 'row', gap: 10 },
+  note: { ...type.sub, color: colors.inkSoft, lineHeight: 20, marginTop: 16 },
+  denied: { ...type.sub, color: colors.danger, lineHeight: 20, marginTop: 16 },
 });

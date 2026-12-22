@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 
-import { colors, font } from "@/lib/colors";
+import { colors, type } from "@/lib/colors";
 import { TrashIcon } from "./icons";
 
 const ACTION_WIDTH = 88;
@@ -22,11 +22,10 @@ interface Props {
 
 /**
  * Swipe left to reveal Delete, tap to confirm. Two deliberate actions, so a
- * stray swipe can't destroy a record — and no toast infrastructure needed.
+ * stray swipe can't destroy a record.
  *
- * Built on Animated + PanResponder rather than gesture-handler: this renders
- * inside a Modal, where gesture-handler needs its own root and silently stops
- * responding without one.
+ * Built on Animated + PanResponder rather than gesture-handler, which needs its
+ * own root inside a Modal and silently stops responding without one.
  */
 export function SwipeRow({ children, onDelete }: Props) {
   const [translateX] = useState(() => new Animated.Value(0));
@@ -38,6 +37,8 @@ export function SwipeRow({ children, onDelete }: Props) {
         // Only claim clearly horizontal drags, so the list still scrolls vertically.
         onMoveShouldSetPanResponder: (_, g) =>
           Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        // Not handed back to the page mid-swipe, or the row would stick half open.
+        onPanResponderTerminationRequest: () => false,
         onPanResponderMove: (_, g) => {
           const base = open ? -ACTION_WIDTH : 0;
           translateX.setValue(
@@ -60,6 +61,8 @@ export function SwipeRow({ children, onDelete }: Props) {
     [open, translateX],
   );
 
+  const revealed = translateX.interpolate({ inputRange: [-4, 0], outputRange: [1, 0], extrapolate: "clamp" });
+
   function confirmDelete() {
     haptics.warning();
     onDelete();
@@ -67,15 +70,18 @@ export function SwipeRow({ children, onDelete }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <Pressable
-        style={styles.action}
-        onPress={confirmDelete}
-        accessibilityRole="button"
-        accessibilityLabel="Delete"
-      >
-        <TrashIcon color={colors.surface} />
-        <Text style={styles.actionLabel}>Delete</Text>
-      </Pressable>
+      {/* Invisible at rest: on some screens its red showed through as a hairline. */}
+      <Animated.View style={[styles.action, { opacity: revealed }]}>
+        <Pressable
+          style={styles.button}
+          onPress={confirmDelete}
+          accessibilityRole="button"
+          accessibilityLabel="Delete"
+        >
+          <TrashIcon color={colors.surface} />
+          <Text style={styles.actionLabel}>Delete</Text>
+        </Pressable>
+      </Animated.View>
 
       <Animated.View
         style={[styles.front, { transform: [{ translateX }] }]}
@@ -96,14 +102,15 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: ACTION_WIDTH,
     backgroundColor: colors.danger,
-    borderRadius: 16,
+  },
+  button: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
     gap: 3,
   },
   actionLabel: {
-    fontFamily: font.semibold,
-    fontSize: 11,
+    ...type.caption,
     color: colors.surface,
   },
   front: { backgroundColor: colors.surface },

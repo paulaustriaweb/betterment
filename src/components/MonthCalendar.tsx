@@ -14,8 +14,8 @@ import * as haptics from '@/lib/haptics';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, font } from '@/lib/colors';
-import { ChevronRightIcon } from './icons';
+import { colors, type } from '@/lib/colors';
+import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 
 interface Props {
   value: Date;
@@ -27,7 +27,7 @@ interface Props {
   weekStartsOn?: 0 | 1;
 }
 
-/** Month grid built from Views. No date-picker dependency, same as the bars and sparklines. */
+/** Month grid built from Views. No date-picker dependency. */
 export function MonthCalendar({ value, onChange, minDate, maxDate, weekStartsOn = 0 }: Props) {
   const [month, setMonth] = useState(() => startOfMonth(value));
 
@@ -56,9 +56,7 @@ export function MonthCalendar({ value, onChange, minDate, maxDate, weekStartsOn 
           accessibilityLabel="Previous month"
           hitSlop={8}
         >
-          <View style={styles.flip}>
-            <ChevronRightIcon color={colors.rose} size={16} />
-          </View>
+          <ChevronLeftIcon color={colors.ink} />
         </Pressable>
 
         <Text style={styles.monthLabel}>{format(month, 'MMMM yyyy')}</Text>
@@ -70,7 +68,7 @@ export function MonthCalendar({ value, onChange, minDate, maxDate, weekStartsOn 
           accessibilityLabel="Next month"
           hitSlop={8}
         >
-          <ChevronRightIcon color={colors.rose} size={16} />
+          <ChevronRightIcon color={colors.ink} />
         </Pressable>
       </View>
 
@@ -123,26 +121,17 @@ export function MonthCalendar({ value, onChange, minDate, maxDate, weekStartsOn 
 const CELL = `${100 / 7}%`;
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  nav: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  flip: { transform: [{ rotate: '180deg' }] },
-  monthLabel: { fontFamily: font.semibold, fontSize: 14.5, color: colors.ink },
-
-  week: { flexDirection: 'row', marginTop: 8 },
-  weekLabel: {
-    width: CELL,
-    textAlign: 'center',
-    fontFamily: font.regular,
-    fontSize: 10.5,
-    color: colors.inkFaint,
-  },
-
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  nav: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  monthLabel: { ...type.body, fontWeight: '600', color: colors.ink },
+  week: { flexDirection: 'row', marginTop: 4 },
+  weekLabel: { ...type.caption, fontWeight: '400', width: CELL, textAlign: 'center', color: colors.inkSoft },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 },
-  cell: { width: CELL, alignItems: 'center', paddingVertical: 3 },
-  dayPill: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  cell: { width: CELL, height: 44, alignItems: 'center', justifyContent: 'center' },
+  dayPill: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   dayPillSelected: { backgroundColor: colors.rose },
-  dayText: { fontFamily: font.medium, fontSize: 13, color: colors.ink, fontVariant: ['tabular-nums'] },
-  dayTextOutside: { color: colors.inkFaint },
-  dayTextDisabled: { color: '#DCC8CF' },
-  dayTextSelected: { fontFamily: font.bold, color: colors.surface },
+  dayText: { ...type.body, color: colors.ink, fontVariant: ['tabular-nums'] },
+  dayTextOutside: { color: colors.inkSoft },
+  dayTextDisabled: { color: colors.inkFaint, opacity: 0.6 },
+  dayTextSelected: { fontWeight: '700', color: colors.surface },
 });

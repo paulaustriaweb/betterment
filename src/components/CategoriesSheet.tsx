@@ -1,23 +1,34 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useCategories, useCategoryEdits } from '@/hooks/useCategories';
-import { categoryColors, colors, font } from '@/lib/colors';
+import { categoryColors, colors, radius, type } from '@/lib/colors';
+import { ActivityIcon } from './ActivityIcon';
 import { Banner } from './Banner';
 import { useToast } from './Toast';
 import { EyeIcon, EyeOffIcon } from './icons';
 import { Sheet } from './ui';
 
+const SWATCHES = [
+  ['Blue', categoryColors.work],
+  ['Lilac', categoryColors.study],
+  ['Green', categoryColors.reading],
+  ['Navy', categoryColors.sleep],
+  ['Gold', categoryColors.gaming],
+  ['Teal', categoryColors.scrolling],
+  ['Brick', categoryColors.watching],
+  ['Gray', categoryColors.other],
+];
+
 /**
- * Rename and hide, but no adding or deleting: every entry points at a category id,
- * and the colours are design tokens rather than free choices. Renaming an unused
- * one is how you get a category the seed list didn't think of.
+ * Add, rename and hide, but no deleting: every entry points at a category id. The
+ * colours are design tokens rather than free choices, so they stay tellable apart.
  */
 export function CategoriesSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const categories = useCategories();
   const { rename, setActive, create } = useCategoryEdits();
   const [newName, setNewName] = useState<string | null>(null);
-  const [newColor, setNewColor] = useState<string>(categoryColors.other.dot);
+  const [newColor, setNewColor] = useState<string>(categoryColors.other);
   const [draft, setDraft] = useState<{ id: number; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
@@ -47,7 +58,7 @@ export function CategoriesSheet({ visible, onClose }: { visible: boolean; onClos
     setNewName(null);
     if (!name) return;
     if (categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
-      setError(`There's already a category called ${name}.`);
+      setError(`There's already an activity called ${name}.`);
       return;
     }
     try {
@@ -76,13 +87,14 @@ export function CategoriesSheet({ visible, onClose }: { visible: boolean; onClos
   }
 
   return (
-    <Sheet visible={visible} title="Categories" subtitle="Tap a name to rename it · add your own" onClose={onClose}>
-      <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
+    <Sheet visible={visible} title="Activities" subtitle="Tap a name to rename it" onClose={onClose}>
         {categories.map((c) => {
           const editing = draft?.id === c.id;
           return (
             <View key={c.id} style={styles.row}>
-              <View style={[styles.dot, { backgroundColor: c.color }, !c.isActive && styles.dotOff]} />
+              <View style={!c.isActive && styles.off}>
+                <ActivityIcon name={c.name} color={c.color} size={34} />
+              </View>
               {editing ? (
                 <TextInput
                   style={styles.input}
@@ -101,7 +113,7 @@ export function CategoriesSheet({ visible, onClose }: { visible: boolean; onClos
                   accessibilityRole="button"
                   accessibilityLabel={`Rename ${c.name}`}
                 >
-                  <Text style={[styles.name, !c.isActive && styles.nameOff]} numberOfLines={1}>
+                  <Text style={[styles.name, !c.isActive && styles.off]} numberOfLines={1}>
                     {c.name}
                   </Text>
                 </Pressable>
@@ -109,15 +121,14 @@ export function CategoriesSheet({ visible, onClose }: { visible: boolean; onClos
               <Pressable
                 style={styles.toggle}
                 onPress={() => toggleActive(c.id, c.name, !c.isActive)}
-                hitSlop={8}
                 accessibilityRole="switch"
                 accessibilityState={{ checked: c.isActive }}
                 accessibilityLabel={`${c.isActive ? 'Hide' : 'Show'} ${c.name}`}
               >
                 {c.isActive ? (
-                  <EyeIcon color={colors.inkSoft} />
+                  <EyeIcon color={colors.inkSoft} size={20} />
                 ) : (
-                  <EyeOffIcon color={colors.inkFaint} />
+                  <EyeOffIcon color={colors.inkFaint} size={20} />
                 )}
               </Pressable>
             </View>
@@ -128,9 +139,9 @@ export function CategoriesSheet({ visible, onClose }: { visible: boolean; onClos
             style={styles.addRow}
             onPress={() => setNewName('')}
             accessibilityRole="button"
-            accessibilityLabel="Add a category"
+            accessibilityLabel="Add an activity"
           >
-            <Text style={styles.addLabel}>+ Add a category</Text>
+            <Text style={styles.addLabel}>Add an activity</Text>
           </Pressable>
         ) : (
           <View style={styles.newBox}>
@@ -140,20 +151,20 @@ export function CategoriesSheet({ visible, onClose }: { visible: boolean; onClos
               onChangeText={setNewName}
               onSubmitEditing={addCategory}
               placeholder="Like Gym, or Commute"
-              placeholderTextColor={colors.inkFaint}
+              placeholderTextColor={colors.inkSoft}
               autoFocus
               returnKeyType="done"
               maxLength={28}
             />
             <View style={styles.swatches}>
-              {Object.values(categoryColors).map((c) => (
+              {SWATCHES.map(([label, c]) => (
                 <Pressable
-                  key={c.dot}
-                  style={[styles.swatch, { backgroundColor: c.dot }, newColor === c.dot && styles.swatchOn]}
-                  onPress={() => setNewColor(c.dot)}
+                  key={c}
+                  style={[styles.swatch, { backgroundColor: c }, newColor === c && styles.swatchOn]}
+                  onPress={() => setNewColor(c)}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: newColor === c.dot }}
-                  accessibilityLabel="Colour"
+                  accessibilityState={{ selected: newColor === c }}
+                  accessibilityLabel={`${label} colour`}
                 />
               ))}
             </View>
@@ -175,44 +186,39 @@ export function CategoriesSheet({ visible, onClose }: { visible: boolean; onClos
         ) : null}
 
         <Text style={styles.hint}>
-          Colours are shared with the built-in categories. Hidden categories drop out of the picker on Log. Anything already logged against one keeps its name
-          and colour.
+          Hidden activities aren&apos;t offered when logging. Entries that already use one keep its name and colour.
         </Text>
-      </ScrollView>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { marginTop: 14, maxHeight: 380 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  dotOff: { opacity: 0.35 },
-  nameWrap: { flex: 1 },
-  name: { fontFamily: font.medium, fontSize: 13.5, color: colors.ink },
-  nameOff: { color: colors.inkFaint },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderBottomWidth: 1, borderBottomColor: colors.line },
+  off: { opacity: 0.4 },
+  nameWrap: { flex: 1, minHeight: 44, justifyContent: 'center' },
+  name: { ...type.body, color: colors.ink },
   input: {
+    ...type.body,
     flex: 1,
-    fontFamily: font.semibold,
-    fontSize: 13.5,
+    minWidth: 0,
+    minHeight: 44,
     color: colors.ink,
-    padding: 0,
-    borderBottomWidth: 1.5,
-    borderBottomColor: colors.rose,
-    paddingBottom: 3,
+    backgroundColor: colors.well,
+    borderRadius: radius.control,
+    paddingHorizontal: 12,
   },
-  toggle: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  addRow: { paddingVertical: 13 },
-  addLabel: { fontFamily: font.semibold, fontSize: 13.5, color: colors.rose },
-  newBox: { paddingVertical: 12, gap: 12 },
-  swatches: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  swatch: { width: 26, height: 26, borderRadius: 13 },
+  toggle: { width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
+  addRow: { minHeight: 52, justifyContent: 'center' },
+  addLabel: { ...type.body, fontWeight: '600', color: colors.roseDeep },
+  newBox: { paddingTop: 14, gap: 12 },
+  swatches: { flexDirection: 'row', justifyContent: 'space-between' },
+  swatch: { width: 36, height: 36, borderRadius: 11 },
   swatchOn: { borderWidth: 3, borderColor: colors.ink },
-  newActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
-  newCancel: { paddingVertical: 9, paddingHorizontal: 14 },
-  newCancelLabel: { fontFamily: font.semibold, fontSize: 13, color: colors.inkSoft },
-  newSave: { paddingVertical: 9, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.ink },
-  newSaveLabel: { fontFamily: font.semibold, fontSize: 13, color: colors.surface },
+  newActions: { flexDirection: 'row', gap: 10 },
+  newCancel: { flex: 1, minHeight: 46, borderRadius: radius.control, backgroundColor: colors.well, alignItems: 'center', justifyContent: 'center' },
+  newCancelLabel: { ...type.sub, fontWeight: '600', color: colors.ink },
+  newSave: { flex: 1, minHeight: 46, borderRadius: radius.control, backgroundColor: colors.rose, alignItems: 'center', justifyContent: 'center' },
+  newSaveLabel: { ...type.sub, fontWeight: '600', color: colors.surface },
   banner: { marginTop: 12 },
-  hint: { fontFamily: font.regular, fontSize: 11.5, color: colors.inkSoft, lineHeight: 17, paddingVertical: 16 },
+  hint: { ...type.sub, color: colors.inkSoft, lineHeight: 20, marginTop: 14 },
 });

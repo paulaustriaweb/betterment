@@ -14,22 +14,13 @@ export function urgencyOf(days: number): Urgency {
   return 'later';
 }
 
-/** 0 at creation, 1 at the deadline. Clamped, so an overdue goal reads as full. */
-export function goalProgress(createdAtIso: string, deadlineIso: string, now: Date): number {
-  const start = new Date(createdAtIso).getTime();
-  const end = new Date(deadlineIso).getTime();
-  if (end <= start) return 1;
-  const ratio = (now.getTime() - start) / (end - start);
-  return Math.min(1, Math.max(0, ratio));
-}
-
 export function sortByDeadline(goals: Goal[]): Goal[] {
   return [...goals].sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
 }
 
 export function countdownLabel(days: number): string {
-  if (days < 0) return `${Math.abs(days)}d over`;
+  if (days < 0) return days === -1 ? '1 day late' : `${-days} days late`;
   if (days === 0) return 'Today';
   if (days === 1) return 'Tomorrow';
-  return `${days}d`;
+  return `${days} days`;
 }

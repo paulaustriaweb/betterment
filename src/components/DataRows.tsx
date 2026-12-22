@@ -11,11 +11,11 @@ import { useSetting } from '@/hooks/useSettings';
 import { useSubmitGuard } from '@/hooks/useSubmitGuard';
 import { exportBackup, pickBackup } from '@/lib/backup';
 import { countRows, type Backup } from '@/lib/backupFormat';
-import { colors, font, radius } from '@/lib/colors';
+import { colors, radius, type } from '@/lib/colors';
 import { Banner } from './Banner';
 import { useToast } from './Toast';
-import { DownloadIcon, TimelineIcon, TrashIcon } from './icons';
-import { DisclosureRow } from './ui';
+import { DownloadIcon, TrashIcon, UploadIcon } from './icons';
+import { Row } from './ui';
 
 const DUPLICATE_TABLES: Table[] = ['time', 'goals'];
 
@@ -121,9 +121,10 @@ export function DataRows() {
   const exportedOn = restoring?.exportedAt ? new Date(restoring.exportedAt) : null;
 
   return (
-    <View style={styles.rows}>
-      <DisclosureRow
-        icon={<DownloadIcon color={colors.rose} />}
+    <View>
+      <Row
+        first
+        icon={<DownloadIcon color={colors.inkSoft} size={20} />}
         title="Back up my data"
         hint={
           lastBackup
@@ -132,15 +133,15 @@ export function DataRows() {
         }
         onPress={backUp}
       />
-      <DisclosureRow
-        icon={<TimelineIcon color={colors.rose} />}
+      <Row
+        icon={<UploadIcon color={colors.inkSoft} size={20} />}
         title="Restore from a backup"
         hint="Replaces what's on this device"
         onPress={chooseRestore}
       />
       {duplicates > 0 ? (
-        <DisclosureRow
-          icon={<TrashIcon color={colors.rose} />}
+        <Row
+          icon={<TrashIcon color={colors.inkSoft} size={20} />}
           title="Remove duplicate entries"
           hint={`${duplicates} exact ${duplicates === 1 ? 'copy' : 'copies'} from double taps`}
           onPress={cleanDuplicates}
@@ -174,10 +175,11 @@ export function DataRows() {
         </View>
       ) : null}
 
-      <DisclosureRow
-        icon={<TrashIcon color={colors.danger} />}
+      <Row
+        icon={<TrashIcon color={colors.danger} size={20} />}
+        danger
         title="Erase everything logged"
-        hint="Entries, money and goals — categories and settings stay"
+        hint="Entries, money and goals — activities and settings stay"
         onPress={() => setErasing(true)}
       />
 
@@ -205,14 +207,13 @@ export function DataRows() {
 }
 
 const styles = StyleSheet.create({
-  rows: { gap: 8 },
-  confirm: { backgroundColor: colors.ground, borderRadius: radius.card, padding: 16, marginTop: 4 },
-  confirmTitle: { fontFamily: font.semibold, fontSize: 13.5, color: colors.ink },
-  confirmBody: { fontFamily: font.regular, fontSize: 12, color: colors.inkSoft, lineHeight: 17, marginTop: 5 },
-  confirmActions: { flexDirection: 'row', gap: 8, marginTop: 14 },
-  confirmButton: { flex: 1, height: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  confirm: { backgroundColor: colors.well, borderRadius: radius.control, padding: 16, marginBottom: 12 },
+  confirmTitle: { ...type.body, fontWeight: '600', color: colors.ink },
+  confirmBody: { ...type.sub, color: colors.inkSoft, lineHeight: 20, marginTop: 4 },
+  confirmActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  confirmButton: { flex: 1, minHeight: 46, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
   keep: { backgroundColor: colors.surface },
-  keepLabel: { fontFamily: font.semibold, fontSize: 13, color: colors.ink },
+  keepLabel: { ...type.sub, fontWeight: '600', color: colors.ink },
   replace: { backgroundColor: colors.danger },
-  replaceLabel: { fontFamily: font.semibold, fontSize: 13, color: colors.surface },
+  replaceLabel: { ...type.sub, fontWeight: '600', color: colors.surface },
 });

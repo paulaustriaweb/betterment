@@ -5,15 +5,15 @@ import { isSameDay } from 'date-fns/isSameDay';
 import { startOfDay } from 'date-fns/startOfDay';
 import * as haptics from '@/lib/haptics';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useNow } from '@/hooks/useNow';
 import { useSubmitGuard } from '@/hooks/useSubmitGuard';
-import { colors, font, radius } from '@/lib/colors';
+import { colors, radius, type } from '@/lib/colors';
 import type { Goal } from '@/lib/types';
 import { Banner } from './Banner';
 import { MonthCalendar } from './MonthCalendar';
-import { PrimaryButton, Sheet } from './ui';
+import { PrimaryButton, Sheet, TextButton } from './ui';
 
 interface Props {
   visible: boolean;
@@ -21,11 +21,12 @@ interface Props {
   editing: Goal | null;
   weekStartsOn: 0 | 1;
   onClose: () => void;
+  onDelete: (goal: Goal) => void;
   /** Rejects on a failed write; the sheet stays open and says so. */
   onSave: (title: string, deadlineIso: string, id?: number) => Promise<void>;
 }
 
-export function AddGoalSheet({ visible, editing, weekStartsOn, onClose, onSave }: Props) {
+export function AddGoalSheet({ visible, editing, weekStartsOn, onClose, onDelete, onSave }: Props) {
   const now = useNow();
   const [title, setTitle] = useState('');
   const [deadline, setDeadline] = useState(() => addMonths(startOfDay(now), 1));
@@ -80,30 +81,34 @@ export function AddGoalSheet({ visible, editing, weekStartsOn, onClose, onSave }
   return (
     <Sheet
       visible={visible}
-      title={editing ? 'Edit goal' : 'Add goal'}
-      subtitle="One thing, one date"
+      title={editing ? 'Edit goal' : 'Add a goal'}
       onClose={onClose}
+      footer={
+        <>
+          <PrimaryButton label={canSave ? 'Save goal' : 'Name it first'} onPress={save} disabled={!canSave} />
+          {editing ? <TextButton label="Delete goal" danger onPress={() => onDelete(editing)} /> : null}
+        </>
+      }
     >
-      <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
-        <Text style={styles.label}>What are you aiming at?</Text>
+        <Text style={styles.label}>Goal</Text>
         <TextInput
           style={styles.input}
           placeholder="Finish the portfolio site"
-          placeholderTextColor={colors.inkFaint}
+          placeholderTextColor={colors.inkSoft}
           value={title}
           onChangeText={setTitle}
           returnKeyType="done"
           onSubmitEditing={save}
         />
 
-        <Text style={[styles.label, { marginTop: 22 }]}>Deadline</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+        <Text style={[styles.label, styles.second]}>Done by</Text>
+        <View style={styles.chips}>
           {presets.map((p) => {
             const active = isSameDay(p.date, deadline);
             return (
               <Pressable
                 key={p.label}
-                style={[styles.chip, { backgroundColor: active ? colors.rose : colors.ground }]}
+                style={({ pressed }) => [styles.chip, active && styles.chipOn, pressed && styles.pressed]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 accessibilityLabel={`${p.label}, ${format(p.date, 'MMMM d')}`}
@@ -112,12 +117,11 @@ export function AddGoalSheet({ visible, editing, weekStartsOn, onClose, onSave }
                   setDeadline(p.date);
                 }}
               >
-                <Text style={[styles.chipLabel, active && styles.chipLabelActive]}>{p.label}</Text>
-                <Text style={[styles.chipDate, active && styles.chipDateActive]}>{format(p.date, 'MMM d')}</Text>
+                <Text style={[styles.chipLabel, active && styles.chipLabelOn]}>{p.label}</Text>
               </Pressable>
             );
           })}
-        </ScrollView>
+        </View>
 
         <Pressable
           style={styles.pickRow}
@@ -126,11 +130,8 @@ export function AddGoalSheet({ visible, editing, weekStartsOn, onClose, onSave }
           accessibilityState={{ expanded: pickerOpen }}
           accessibilityLabel={`Pick an exact date. Currently ${format(deadline, 'EEEE, MMMM d')}`}
         >
-          <View style={{ flex: 1 }}>
-            <Text style={styles.pickLabel}>{pickerOpen ? 'Pick a date' : 'Or pick an exact date'}</Text>
-            <Text style={styles.pickValue}>{format(deadline, 'EEEE, MMMM d, yyyy')}</Text>
-          </View>
-          <Text style={styles.pickToggle}>{pickerOpen ? 'Done' : 'Calendar'}</Text>
+          <Text style={styles.pickValue}>{format(deadline, 'EEEE, MMMM d, yyyy')}</Text>
+          <Text style={styles.pickToggle}>{pickerOpen ? 'Done' : 'Change'}</Text>
         </Pressable>
 
         {pickerOpen ? (
@@ -149,52 +150,39 @@ export function AddGoalSheet({ visible, editing, weekStartsOn, onClose, onSave }
             <Banner message="Couldn't save that — try again." />
           </View>
         ) : null}
-      </ScrollView>
-
-      <View style={[styles.action, !canSave && styles.disabled]} pointerEvents={canSave ? 'auto' : 'none'}>
-        <PrimaryButton
-          label={canSave ? (editing ? 'Save changes' : 'Save goal') : 'Name it first'}
-          onPress={save}
-        />
-      </View>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { maxHeight: 400 },
-  label: { fontFamily: font.regular, fontSize: 11.5, color: colors.inkSoft, marginTop: 20 },
+  label: { ...type.sub, fontWeight: '600', color: colors.ink, marginBottom: 8 },
+  second: { marginTop: 20 },
   input: {
-    fontFamily: font.semibold,
-    fontSize: 17,
+    ...type.body,
+    fontWeight: '400',
     color: colors.ink,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
+    backgroundColor: colors.well,
+    borderRadius: radius.control,
+    minHeight: 48,
+    paddingHorizontal: 14,
   },
-
-  chipRow: { gap: 8, paddingVertical: 10, alignItems: 'center' },
-  chip: { borderRadius: radius.chip, paddingVertical: 10, paddingHorizontal: 15, alignItems: 'center' },
-  chipLabel: { fontFamily: font.semibold, fontSize: 12.5, color: colors.ink },
-  chipLabelActive: { color: colors.surface },
-  chipDate: { fontFamily: font.regular, fontSize: 10.5, color: colors.inkSoft, marginTop: 2 },
-  chipDateActive: { color: 'rgba(255,255,255,0.8)' },
-
-  pickRow: {
-    flexDirection: 'row',
+  chips: { flexDirection: 'row', gap: 8 },
+  chip: {
+    flexGrow: 1,
+    minHeight: 44,
+    paddingHorizontal: 8,
     alignItems: 'center',
-    backgroundColor: colors.ground,
-    borderRadius: 18,
-    paddingVertical: 13,
-    paddingHorizontal: 16,
-    marginTop: 8,
+    justifyContent: 'center',
+    borderRadius: radius.control,
+    backgroundColor: colors.well,
   },
-  pickLabel: { fontFamily: font.regular, fontSize: 11, color: colors.inkSoft },
-  pickValue: { fontFamily: font.semibold, fontSize: 13.5, color: colors.ink, marginTop: 2 },
-  pickToggle: { fontFamily: font.semibold, fontSize: 12.5, color: colors.rose },
-
-  calendar: { marginTop: 10 },
-  banner: { marginTop: 14 },
-  action: { marginTop: 18, marginBottom: 4 },
-  disabled: { opacity: 0.4 },
+  chipOn: { backgroundColor: colors.roseTint },
+  chipLabel: { ...type.sub, fontWeight: '500', color: colors.ink },
+  chipLabelOn: { fontWeight: '700', color: colors.roseDeep },
+  pressed: { opacity: 0.6 },
+  pickRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, marginTop: 6 },
+  pickValue: { ...type.body, flex: 1, color: colors.ink },
+  pickToggle: { ...type.sub, fontWeight: '600', color: colors.roseDeep },
+  calendar: { marginTop: 4 },
+  banner: { marginTop: 12 },
 });

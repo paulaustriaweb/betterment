@@ -2,7 +2,7 @@
 
 An offline-first iOS time and money tracker built around one idea: **the gap is the point.**
 
-Most trackers reward you for showing up — streaks, checkmarks, a cheerful "well done!". Those are easy to rationalize away, and they say nothing about the hours you actually lost. Betterment inverts it. Your day is a 24-hour timeline, and everything you haven't logged sits there as an empty, dashed-outline block labelled *"2h 30m not logged."*
+Most trackers reward you for showing up — streaks, checkmarks, a cheerful "well done!". Those are easy to rationalize away, and they say nothing about the hours you actually lost. Betterment inverts it. Your day is a list from midnight to now, and everything you haven't logged sits in it, right where it happened: *"2h 30m not logged. Fill in."*
 
 No streaks. No badges. Just an honest answer to "where did today go?"
 
@@ -10,19 +10,17 @@ No streaks. No badges. Just an honest answer to "where did today go?"
 
 ## What it does
 
-**Overview** — one number, as large as it deserves to be: how much of the period you never logged. A 7-day sparkline shows whether it's trending in the right direction. "Where it went" opens a breakdown where *Not logged* competes directly against the things you actually did.
+**Today** — the day as one 24-hour ribbon with gray where nothing was logged, and under it every entry and every gap in order. **Tap a gap and it asks one question: until when, doing what?** Tapping the activity saves it and moves to the next gap, so a whole day fills in with one tap per activity. Entries you repeat are offered whole. The strip of days at the top makes a forgotten day work the same way.
 
-**Your day** — a 24-hour timeline that opens at the current hour, with a live now-line. Logged entries appear in their category colours. Gaps render as dashed, tappable blocks — **tap one and the Log screen opens pre-filled with exactly that stretch, on that date.** That single interaction is the whole product. Browse back through the week strip and logging a day you forgot works the same way.
+**Trends** — a week or a month: how much you logged a day, each activity with its change since last time, whether you hit your own daily targets, and what kept you up after 11 PM.
 
-**Log** — duration is the primary control, not two fiddly time pickers. Steppers move it in 15-minute increments, "End now" snaps to the current time, and a live preview bar shows where the block lands in the day. Overlapping blocks are allowed but warned about — the warning disappears on its own once you nudge the start clear.
+**Money** — what's left this month, and every transaction that got it there, grouped by day. Adding one uses an in-sheet keypad rather than the OS keyboard, which would otherwise cover half the sheet.
 
-**Money** — net for the period with a running-balance sparkline, plus spent and earned. Adding a transaction uses an in-sheet keypad rather than the OS keyboard, which would otherwise cover half the sheet.
+**Goals** — nearest date first, with the days left. Tap the circle to finish one.
 
-**Goals** — the nearest deadline gets the hero treatment with a countdown and an elapsed-time progress bar. Completing one is a single tap with haptic feedback; finished goals move into a sheet rather than cluttering the list.
+**Settings** — currency, activities, when your day ends, and a JSON backup you can restore from. Nothing personal is hardcoded; clone it, set your currency, rename the activities you don't want, and it's yours.
 
-**Settings** — currency, category names, and a one-tap JSON backup of every table. Nothing personal is hardcoded; clone it, set your currency, rename the categories you don't want, and it's yours.
-
-**Nightly reminder** — one local notification, configurable, that deep-links straight to Log. Native only; see the tradeoffs below.
+**Nightly reminder** — one local notification, configurable, that opens straight into filling in the day. Native only; see the tradeoffs below.
 
 ---
 
@@ -68,21 +66,23 @@ Cross-Origin-Embedder-Policy: require-corp
 
 ## Stack
 
-React Native via **Expo (SDK 57)** · **expo-router** file-based tabs · **expo-sqlite** for local storage · TypeScript in strict mode · date-fns · react-native-svg · Instrument Sans via `@expo-google-fonts`.
+React Native via **Expo (SDK 57)** · **expo-router** file-based tabs · **expo-sqlite** for local storage · TypeScript in strict mode · date-fns · react-native-svg.
 
 No backend, no cloud database, no accounts, no analytics. The app talks to SQLite on the device and nothing leaves the phone.
 
 ### A few decisions worth explaining
 
-**No state management library.** Domain hooks read SQLite through `useMemo`, keyed on a shared `dbVersion` counter that bumps after every write. `expo-sqlite`'s synchronous API means reads resolve during render, so there's no loading state to manage and no stale-data gap. Roughly thirty lines where Redux or React Query would have been hundreds.
+**No state management library.** Domain hooks read SQLite through one small hook that re-reads when a write touches its table. Saving a time entry doesn't re-render Money. Roughly a hundred lines where Redux or React Query would have been a dependency.
 
-**Opened async, queried sync.** The one asynchronous call in the data layer is opening the database, which the app awaits before rendering. On web those sync queries are served by a worker holding the wasm build, and that worker has to finish booting before it can answer anything — `openDatabaseSync` there blocks the main thread waiting for a worker that hasn't started yet, and times out every time. Awaiting the open once buys every query after it the synchronous API.
+**Every query is async.** `expo-sqlite`'s synchronous API blocks the browser's main thread waiting on a worker, which showed up on a real phone as frozen tabs and saves that landed twice. Nothing calls it any more, and inserts check for duplicates in the same statement.
+
+**Colours are computed, not picked.** The activity palette came from a search that keeps every pair apart under simulated colour blindness. The hand-picked set it replaced had Sleep and Work all but identical.
 
 **Migrations from day one.** `PRAGMA user_version` plus an append-only list of migration functions. The app is meant to hold years of nightly data; the schema will change, and "delete the app and start over" isn't an acceptable upgrade path.
 
 **Spans are merged before summing.** Overlapping blocks are permitted by design, which means naively adding durations double-counts minutes — and could report *negative* unaccounted time. `lib/time.ts` merges intervals first. This is the bug the test suite exists to prevent.
 
-**No chart library.** The bars, timeline and sparklines are flex-proportioned `View`s and inline SVG polylines. A charting dependency would have outweighed everything it drew.
+**No chart library.** The bars, ribbon and balance line are flex-proportioned `View`s and inline SVG. A charting dependency would have outweighed everything it drew.
 
 ---
 
@@ -92,13 +92,13 @@ This was built in six days against a fixed deadline, and the schedule shaped it.
 
 The biggest compromise: **there are no component tests.** The test suite covers `lib/` — the date arithmetic, gap detection, money sums — because that's where a silent off-by-one destroys the app's entire premise. The UI was verified by using it on a real device instead. At this scope that's the right trade, but it's a trade, not a principle.
 
-The second: the **nightly reminder is the weakest part of the design and always was.** iOS won't let a local notification override silent mode or demand a response. It's a nudge. The actual pressure comes from opening Your day and seeing three hours of dashed emptiness where your evening went — which is why that interaction got the engineering attention and the notification got a checkbox.
+The second: the **nightly reminder is the weakest part of the design and always was.** iOS won't let a local notification override silent mode or demand a response. It's a nudge. The actual pressure comes from opening Today and seeing three gray hours where your evening went — which is why that interaction got the engineering attention and the notification got a checkbox.
 
-Shipping as a web app makes that worse rather than better: **iOS gives a home-screen web app no scheduled notifications at all**, so the reminder is dead on the platform the app actually runs on. The sheet says so plainly instead of pretending to work. (Haptics survive — `expo-haptics` fakes them on iOS Safari with a hidden switch toggle.) That's the price of the only free route to an installable app, and the gaps on Your day were always the part carrying the weight.
+Shipping as a web app makes that worse rather than better: **iOS gives a home-screen web app no scheduled notifications at all**, so the reminder is dead on the platform the app actually runs on. The sheet says so plainly instead of pretending to work. (Haptics survive — `expo-haptics` fakes them on iOS Safari with a hidden switch toggle.) That's the price of the only free route to an installable app, and the gaps on Today were always the part carrying the weight.
 
 ## Not built (deliberately)
 
-Restoring *from* a backup (export is one-way — the file is a record, not a sync mechanism), adding or deleting categories beyond renaming and hiding the seeded eight, a book tracker, and weekly review. Scoped out to protect the parts that make the app worth opening every night.
+Sync between devices, deleting activities (they can be hidden), dark mode, and a book tracker. Scoped out to protect the parts that make the app worth opening every night.
 
 ## License
 

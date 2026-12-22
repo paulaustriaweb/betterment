@@ -1,4 +1,5 @@
 import { getDb } from './client';
+import { currentColor } from '@/lib/colors';
 import type { Category } from '@/lib/types';
 
 interface CategoryRow {
@@ -11,11 +12,11 @@ interface CategoryRow {
 /**
  * All of them, hidden ones included. Entries keep pointing at a category after it
  * is hidden, so every colour and name lookup has to still resolve — only the
- * picker on Log filters down to the active ones.
+ * pickers filter down to the active ones.
  */
 export async function listCategories(): Promise<Category[]> {
   const rows = await getDb().getAllAsync<CategoryRow>('SELECT * FROM categories ORDER BY id ASC');
-  return rows.map((r) => ({ id: r.id, name: r.name, color: r.color, isActive: !!r.is_active }));
+  return rows.map((r) => ({ id: r.id, name: r.name, color: currentColor(r.color), isActive: !!r.is_active }));
 }
 
 export async function renameCategory(id: number, name: string): Promise<void> {

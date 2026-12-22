@@ -1,4 +1,4 @@
-import { awakeLate, biggestChange, compareSlices } from '../insights';
+import { awakeLate, compareSlices } from '../insights';
 import type { TimeBlock } from '../types';
 
 function block(id: number, start: string, end: string, categoryId: number): TimeBlock {
@@ -23,20 +23,6 @@ describe('compareSlices', () => {
       { categoryId: 1, now: 120, before: 0, delta: 120 },
       { categoryId: 6, now: 0, before: 90, delta: -90 },
     ]);
-  });
-});
-
-describe('biggestChange', () => {
-  it('picks the largest swing either way', () => {
-    const c = biggestChange([
-      { categoryId: 1, now: 60, before: 0, delta: 60 },
-      { categoryId: 2, now: 0, before: 150, delta: -150 },
-    ]);
-    expect(c?.categoryId).toBe(2);
-  });
-
-  it('ignores anything under half an hour', () => {
-    expect(biggestChange([{ categoryId: 1, now: 40, before: 20, delta: 20 }])).toBeNull();
   });
 });
 

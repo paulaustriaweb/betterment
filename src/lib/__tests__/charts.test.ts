@@ -1,4 +1,4 @@
-import { dailyColumns, hourlyColumns } from '../chartData';
+import { dailyColumns } from '../chartData';
 import { monotonePath, nearestIndex } from '../curve';
 import type { TimeBlock } from '../types';
 
@@ -6,32 +6,6 @@ function block(id: number, start: string, end: string, categoryId: number): Time
   return { id, startTime: start, endTime: end, categoryId, note: null, createdAt: start };
 }
 const at = (s: string) => new Date(s);
-
-describe('hourlyColumns', () => {
-  const blocks = [
-    block(1, '2026-09-24T07:30:00', '2026-09-24T09:00:00', 1),
-    block(2, '2026-09-24T08:30:00', '2026-09-24T08:45:00', 3),
-  ];
-
-  it('splits a day into 24 hours, each out of 60 minutes', () => {
-    const cols = hourlyColumns(blocks, at('2026-09-24T12:00:00'), at('2026-09-25T00:00:00'));
-    expect(cols).toHaveLength(24);
-    expect(cols[7].total).toBe(30);
-    expect(cols[8].segments).toEqual([
-      { categoryId: 1, minutes: 60 },
-      { categoryId: 3, minutes: 15 },
-    ]);
-    // Overlapping entries can't make an hour hold more than an hour.
-    expect(cols[8].total).toBe(60);
-  });
-
-  it('leaves hours that have not happened empty', () => {
-    const cols = hourlyColumns(blocks, at('2026-09-24T00:00:00'), at('2026-09-24T08:15:00'));
-    expect(cols[8].total).toBe(15);
-    expect(cols[9].future).toBe(true);
-    expect(cols[9].segments).toEqual([]);
-  });
-});
 
 describe('dailyColumns', () => {
   it('measures each day out of 24 hours', () => {

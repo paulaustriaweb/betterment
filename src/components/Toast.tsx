@@ -10,7 +10,7 @@ import {
 import { Animated, PanResponder, Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, font, motion, radius, spacing } from '@/lib/colors';
+import { colors, motion, radius, spacing, type } from '@/lib/colors';
 import { CloseIcon } from './icons';
 import { ToastLayer } from './ToastLayer';
 
@@ -167,7 +167,6 @@ function ToastView({
             accessibilityRole="button"
             accessibilityLabel={action.label}
             style={styles.action}
-            hitSlop={8}
           >
             <Text style={styles.actionLabel}>{action.label}</Text>
           </Pressable>
@@ -177,7 +176,6 @@ function ToastView({
           accessibilityRole="button"
           accessibilityLabel="Dismiss"
           style={styles.close}
-          hitSlop={10}
         >
           <CloseIcon color="rgba(255,255,255,0.75)" size={14} />
         </Pressable>
@@ -191,23 +189,16 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.gutter,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
     backgroundColor: colors.ink,
     borderRadius: radius.control + 4,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
+    minHeight: 52,
+    paddingLeft: 18,
+    paddingRight: 6,
   },
   toastDanger: { backgroundColor: colors.danger },
-  message: { flex: 1, fontFamily: font.medium, fontSize: 13, color: colors.surface, lineHeight: 18 },
-  action: { paddingVertical: 2 },
-  actionLabel: { fontFamily: font.bold, fontSize: 13, color: colors.rosePop },
-  close: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: -6,
-  },
+  message: { ...type.sub, flex: 1, fontWeight: '500', color: colors.surface, lineHeight: 20, paddingVertical: 12 },
+  action: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  actionLabel: { ...type.sub, fontWeight: '700', color: '#FFB3CD' },
+  close: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

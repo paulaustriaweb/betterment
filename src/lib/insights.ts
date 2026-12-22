@@ -28,19 +28,6 @@ export function compareSlices(current: Slice[], previous: Slice[]): Change[] {
     .sort((a, b) => b.now - a.now || b.before - a.before);
 }
 
-/**
- * The change worth one line on Overview: the biggest swing, if it's at least
- * half an hour — smaller than that is noise, not news.
- */
-export function biggestChange(changes: Change[], minMinutes = 30): Change | null {
-  let best: Change | null = null;
-  for (const c of changes) {
-    if (Math.abs(c.delta) < minMinutes) continue;
-    if (!best || Math.abs(c.delta) > Math.abs(best.delta)) best = c;
-  }
-  return best;
-}
-
 export interface LateNight {
   minutes: number;
   /** Per activity, largest first. */

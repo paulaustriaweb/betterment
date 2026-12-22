@@ -1,4 +1,5 @@
 import { set } from 'date-fns/set';
+import { startOfDay } from 'date-fns/startOfDay';
 
 import type { Transaction } from './types';
 
@@ -35,4 +36,16 @@ export function transactionLabel(t: Transaction): string {
  */
 export function onDay(day: Date, timeFrom: Date): Date {
   return set(timeFrom, { year: day.getFullYear(), month: day.getMonth(), date: day.getDate() });
+}
+
+/** Transactions split by calendar day, keeping their order. */
+export function groupByDay(transactions: Transaction[]): { day: Date; items: Transaction[] }[] {
+  const groups: { day: Date; items: Transaction[] }[] = [];
+  for (const t of transactions) {
+    const day = startOfDay(new Date(t.date));
+    const last = groups[groups.length - 1];
+    if (last && last.day.getTime() === day.getTime()) last.items.push(t);
+    else groups.push({ day, items: [t] });
+  }
+  return groups;
 }

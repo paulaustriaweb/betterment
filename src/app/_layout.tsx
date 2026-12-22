@@ -1,10 +1,3 @@
-import {
-  InstrumentSans_400Regular,
-  InstrumentSans_500Medium,
-  InstrumentSans_600SemiBold,
-  InstrumentSans_700Bold,
-  useFonts,
-} from '@expo-google-fonts/instrument-sans';
 import { Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
 import Head from 'expo-router/head';
 import { StatusBar } from 'expo-status-bar';
@@ -59,12 +52,6 @@ export default function RootLayout() {
   const [dbReady, setDbReady] = useState(false);
   const [dbError, setDbError] = useState<Error | null>(null);
   const [dbAttempt, setDbAttempt] = useState(0);
-  const [fontsLoaded, fontError] = useFonts({
-    InstrumentSans_400Regular,
-    InstrumentSans_500Medium,
-    InstrumentSans_600SemiBold,
-    InstrumentSans_700Bold,
-  });
 
   useEffect(() => {
     startDb().then(
@@ -80,22 +67,18 @@ export default function RootLayout() {
     );
   }, [dbAttempt]);
 
-  // A font that fails to load (offline cold start, blocked CDN) must not hold the
-  // app on a blank screen forever — the system font is an acceptable fallback.
   useEffect(() => {
-    if (fontError) console.error('font load failed', fontError);
-  }, [fontError]);
-  const ready = (fontsLoaded || fontError !== null) && dbReady;
-
-  useEffect(() => {
-    if (ready || dbError) {
+    if (dbReady || dbError) {
       SplashScreen.hideAsync();
       hideLaunchScreen();
     }
-  }, [ready, dbError]);
+  }, [dbReady, dbError]);
 
-  // Tapping the nightly reminder lands straight on Log.
-  useEffect(() => addReminderTapListener(() => router.push('/log')), [router]);
+  // Tapping the nightly reminder goes straight into filling in the day.
+  useEffect(
+    () => addReminderTapListener(() => router.push({ pathname: '/', params: { fill: String(Date.now()) } })),
+    [router]
+  );
 
   return (
     // Head sits outside the readiness gate so the exported HTML carries a title —
@@ -115,7 +98,7 @@ export default function RootLayout() {
             setDbAttempt((n) => n + 1);
           }}
         />
-      ) : ready ? (
+      ) : dbReady ? (
         <ToastProvider>
           <StatusBar style="dark" />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}>

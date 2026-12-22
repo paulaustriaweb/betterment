@@ -10,37 +10,7 @@ function stroke(color: string, w: number) {
   return { stroke: color, strokeWidth: w, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
 }
 
-export function HomeIcon({ color, size = 20, strokeWidth = 2.3 }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
-      <Path d="M3 10.5 12 3l9 7.5" />
-      <Path d="M5 9.5V21h14V9.5" />
-      <Path d="M9 21v-6h6v6" />
-    </Svg>
-  );
-}
-
-export function AgendaIcon({ color, size = 20, strokeWidth = 2.3 }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
-      <Rect x={3} y={5} width={18} height={16} rx={3} />
-      <Path d="M8 3v4" />
-      <Path d="M16 3v4" />
-      <Path d="M3 11h18" />
-    </Svg>
-  );
-}
-
-export function LogIcon({ color, size = 20, strokeWidth = 2.3 }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
-      <Path d="M12 20h9" />
-      <Path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
-    </Svg>
-  );
-}
-
-export function MoneyIcon({ color, size = 20, strokeWidth = 2.3 }: IconProps) {
+export function MoneyIcon({ color, size = 24, strokeWidth = 2.1 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
       <Rect x={3} y={7} width={18} height={12} rx={3} />
@@ -49,7 +19,7 @@ export function MoneyIcon({ color, size = 20, strokeWidth = 2.3 }: IconProps) {
   );
 }
 
-export function GoalsIcon({ color, size = 20, strokeWidth = 2.3 }: IconProps) {
+export function GoalsIcon({ color, size = 24, strokeWidth = 2.1 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
       <Circle cx={12} cy={12} r={9} />
@@ -87,15 +57,6 @@ export function ChevronLeftIcon({ color, size = 17, strokeWidth = 2.4 }: IconPro
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
       <Path d="M15 18l-6-6 6-6" />
-    </Svg>
-  );
-}
-
-export function ArrowRightIcon({ color, size = 15, strokeWidth = 2.4 }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
-      <Path d="M5 12h14" />
-      <Path d="M13 6l6 6-6 6" />
     </Svg>
   );
 }
@@ -146,24 +107,6 @@ export function BellIcon({ color, size = 16, strokeWidth = 2 }: IconProps) {
   );
 }
 
-export function NoteIcon({ color, size = 16, strokeWidth = 2.2 }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
-      <Path d="M4 7h16" />
-      <Path d="M4 12h16" />
-      <Path d="M4 17h9" />
-    </Svg>
-  );
-}
-
-export function TimelineIcon({ color, size = 16, strokeWidth = 2.2 }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
-      <Rect x={3} y={9} width={18} height={6} rx={3} />
-    </Svg>
-  );
-}
-
 export function GearIcon({ color, size = 16, strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
@@ -179,6 +122,68 @@ export function DownloadIcon({ color, size = 16, strokeWidth = 2.2 }: IconProps)
       <Path d="M12 3v11" />
       <Path d="m7.5 10 4.5 4.5 4.5-4.5" />
       <Path d="M4 19h16" />
+    </Svg>
+  );
+}
+
+export function CalendarIcon({ color, size = 18, strokeWidth = 2.2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
+      <Rect x={3} y={5} width={18} height={16} rx={3} />
+      <Path d="M8 3v4M16 3v4M3 11h18" />
+    </Svg>
+  );
+}
+
+export function TodayIcon({ color, size = 24, strokeWidth = 2.1 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
+      <Circle cx={12} cy={12} r={9} />
+      <Path d="M12 7v5l3.5 2" />
+    </Svg>
+  );
+}
+
+export function TrendsIcon({ color, size = 24, strokeWidth = 2.1 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
+      <Path d="M5 20v-6M12 20V4M19 20v-9" />
+    </Svg>
+  );
+}
+
+export function ChevronDownIcon({ color, size = 17, strokeWidth = 2.4 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
+      <Path d="m6 9 6 6 6-6" />
+    </Svg>
+  );
+}
+
+export function UploadIcon({ color, size = 16, strokeWidth = 2.2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
+      <Path d="M12 15V4" />
+      <Path d="m7.5 8.5 4.5-4.5 4.5 4.5" />
+      <Path d="M4 19h16" />
+    </Svg>
+  );
+}
+
+export function CopyIcon({ color, size = 18, strokeWidth = 2.2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
+      <Rect x={8} y={8} width={12} height={12} rx={3} />
+      <Path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+    </Svg>
+  );
+}
+
+export function BackspaceIcon({ color, size = 24, strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color, strokeWidth)}>
+      <Path d="M9 5h11a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H9l-6.5-7Z" />
+      <Path d="m12 9.5 5 5M17 9.5l-5 5" />
     </Svg>
   );
 }

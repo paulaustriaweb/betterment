@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ALREADY_OPEN } from '@/db/init';
-import { colors, font, radius, spacing, type } from '@/lib/colors';
+import { colors, type } from '@/lib/colors';
 
 /** Shown by the router's error boundary instead of a white screen with no way back. */
 export function ErrorScreen({ error, retry }: { error: Error; retry: () => void }) {
@@ -35,26 +35,17 @@ export function ErrorScreen({ error, retry }: { error: Error; retry: () => void 
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.ground, justifyContent: 'center', paddingHorizontal: spacing.gutter },
+  screen: { flex: 1, backgroundColor: colors.ground, justifyContent: 'center', paddingHorizontal: 28 },
   title: { ...type.title, color: colors.ink },
-  body: { fontFamily: font.regular, fontSize: 13.5, color: colors.inkSoft, lineHeight: 20, marginTop: 10 },
-  detail: {
-    fontFamily: font.regular,
-    fontSize: 11.5,
-    color: colors.danger,
-    lineHeight: 17,
-    marginTop: 18,
-    backgroundColor: colors.surface,
-    borderRadius: radius.control,
-    padding: 14,
-  },
+  body: { ...type.body, fontWeight: '400', color: colors.inkSoft, lineHeight: 24, marginTop: 8 },
+  detail: { ...type.sub, color: colors.inkSoft, marginTop: 14 },
   button: {
-    height: 54,
-    borderRadius: radius.pill,
-    backgroundColor: colors.ink,
+    minHeight: 52,
+    borderRadius: 16,
+    backgroundColor: colors.rose,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 24,
   },
-  buttonLabel: { fontFamily: font.semibold, fontSize: 15.5, color: colors.surface },
+  buttonLabel: { ...type.body, fontWeight: '600', color: colors.surface },
 });

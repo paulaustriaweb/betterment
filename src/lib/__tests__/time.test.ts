@@ -1,12 +1,10 @@
 import {
   capAtNow,
   detectOverlap,
-  findGaps,
   formatDuration,
-  greeting,
-  longestGapMinutes,
+  formatSpan,
   minutesByCategory,
-  unaccountedHours,
+  openStretches,
   unaccountedMinutesInRange,
 } from '../time';
 import type { TimeBlock } from '../types';
@@ -15,11 +13,12 @@ function block(id: number, start: string, end: string, categoryId = 1): TimeBloc
   return { id, startTime: start, endTime: end, categoryId, note: null, createdAt: start };
 }
 
-const day = new Date('2026-09-21T12:00:00');
+const dayStart = new Date('2026-09-21T00:00:00');
+const dayEnd = new Date('2026-09-22T00:00:00');
 
-describe('unaccountedHours', () => {
+describe('unaccountedMinutesInRange', () => {
   it('returns 24 for a day with no blocks', () => {
-    expect(unaccountedHours([], day)).toBe(24);
+    expect(unaccountedMinutesInRange([], dayStart, dayEnd)).toBe(24 * 60);
   });
 
   it('subtracts logged time within the day', () => {
@@ -27,18 +26,18 @@ describe('unaccountedHours', () => {
       block(1, '2026-09-21T00:00:00', '2026-09-21T07:00:00'), // 7h
       block(2, '2026-09-21T09:00:00', '2026-09-21T13:00:00'), // 4h
     ];
-    expect(unaccountedHours(blocks, day)).toBe(13);
+    expect(unaccountedMinutesInRange(blocks, dayStart, dayEnd)).toBe(13 * 60);
   });
 
   it('clamps blocks that spill outside the day', () => {
     // only 00:00-02:00 on the 21st counts
     const blocks = [block(1, '2026-09-20T22:00:00', '2026-09-21T02:00:00')];
-    expect(unaccountedHours(blocks, day)).toBe(22);
+    expect(unaccountedMinutesInRange(blocks, dayStart, dayEnd)).toBe(22 * 60);
   });
 
   it('counts a full day as zero unaccounted', () => {
     const blocks = [block(1, '2026-09-21T00:00:00', '2026-09-22T00:00:00')];
-    expect(unaccountedHours(blocks, day)).toBe(0);
+    expect(unaccountedMinutesInRange(blocks, dayStart, dayEnd)).toBe(0 * 60);
   });
 
   it('does not double-count overlapping blocks', () => {
@@ -47,7 +46,7 @@ describe('unaccountedHours', () => {
       block(1, '2026-09-21T09:00:00', '2026-09-21T12:00:00'),
       block(2, '2026-09-21T10:00:00', '2026-09-21T13:00:00'),
     ];
-    expect(unaccountedHours(blocks, day)).toBe(20);
+    expect(unaccountedMinutesInRange(blocks, dayStart, dayEnd)).toBe(20 * 60);
   });
 
   it('handles a block fully contained in another', () => {
@@ -55,80 +54,7 @@ describe('unaccountedHours', () => {
       block(1, '2026-09-21T08:00:00', '2026-09-21T16:00:00'), // 8h
       block(2, '2026-09-21T10:00:00', '2026-09-21T11:00:00'), // inside the first
     ];
-    expect(unaccountedHours(blocks, day)).toBe(16);
-  });
-});
-
-describe('findGaps', () => {
-  it('reports the whole day as one gap when nothing is logged', () => {
-    expect(findGaps([], day)).toEqual([{ start: 0, end: 1440 }]);
-  });
-
-  it('finds gaps between blocks and after the last one', () => {
-    const blocks = [
-      block(1, '2026-09-21T00:00:00', '2026-09-21T07:00:00'),
-      block(2, '2026-09-21T09:00:00', '2026-09-21T13:00:00'),
-    ];
-    expect(findGaps(blocks, day)).toEqual([
-      { start: 420, end: 540 }, // 7:00–9:00
-      { start: 780, end: 1440 }, // 13:00–midnight
-    ]);
-  });
-
-  it('merges overlapping blocks before computing gaps', () => {
-    const blocks = [
-      block(1, '2026-09-21T00:00:00', '2026-09-21T10:00:00'),
-      block(2, '2026-09-21T09:00:00', '2026-09-21T12:00:00'),
-    ];
-    expect(findGaps(blocks, day)).toEqual([{ start: 720, end: 1440 }]);
-  });
-
-  it('returns no gaps for a fully logged day', () => {
-    const blocks = [block(1, '2026-09-21T00:00:00', '2026-09-22T00:00:00')];
-    expect(findGaps(blocks, day)).toEqual([]);
-  });
-});
-
-describe('findGaps until now', () => {
-  const now = new Date('2026-09-21T08:00:00');
-
-  it('stops at now — the rest of the day has not happened yet', () => {
-    expect(findGaps([], day, { until: now })).toEqual([{ start: 0, end: 480 }]);
-  });
-
-  it('drops gaps that start after now', () => {
-    const blocks = [block(1, '2026-09-21T00:00:00', '2026-09-21T07:00:00')];
-    expect(findGaps(blocks, day, { until: now })).toEqual([{ start: 420, end: 480 }]);
-  });
-
-  it('reports nothing when an entry runs past now', () => {
-    const blocks = [block(1, '2026-09-21T00:00:00', '2026-09-21T09:00:00')];
-    expect(findGaps(blocks, day, { until: now })).toEqual([]);
-  });
-
-  it('reports nothing for a day that has not started', () => {
-    expect(findGaps([], new Date('2026-09-22T12:00:00'), { until: now })).toEqual([]);
-  });
-
-  it('ignores an until past midnight', () => {
-    expect(findGaps([], day, { until: new Date('2026-09-23T00:00:00') })).toEqual([{ start: 0, end: 1440 }]);
-  });
-});
-
-describe('findGaps from the first entry', () => {
-  it('reports nothing on a day before tracking started', () => {
-    expect(findGaps([], day, { from: new Date('2026-09-22T09:00:00') })).toEqual([]);
-  });
-
-  it('starts counting at the first entry, not at midnight', () => {
-    const blocks = [block(1, '2026-09-21T09:00:00', '2026-09-21T10:00:00')];
-    expect(findGaps(blocks, day, { from: new Date('2026-09-21T09:00:00') })).toEqual([{ start: 600, end: 1440 }]);
-  });
-
-  it('combines with until', () => {
-    const blocks = [block(1, '2026-09-21T09:00:00', '2026-09-21T10:00:00')];
-    const bounds = { from: new Date('2026-09-21T09:00:00'), until: new Date('2026-09-21T12:00:00') };
-    expect(findGaps(blocks, day, bounds)).toEqual([{ start: 600, end: 720 }]);
+    expect(unaccountedMinutesInRange(blocks, dayStart, dayEnd)).toBe(16 * 60);
   });
 });
 
@@ -143,18 +69,6 @@ describe('capAtNow', () => {
   it('keeps a range that is already over', () => {
     const end = new Date('2026-09-22T00:00:00');
     expect(capAtNow(end, new Date('2026-09-25T00:00:00'))).toBe(end);
-  });
-});
-
-describe('longestGapMinutes', () => {
-  it('picks the largest unlogged stretch', () => {
-    const blocks = [
-      block(1, '2026-09-21T00:00:00', '2026-09-21T07:00:00'),
-      block(2, '2026-09-21T09:00:00', '2026-09-21T13:00:00'),
-      block(3, '2026-09-21T14:00:00', '2026-09-21T18:00:00'),
-    ];
-    // gaps: 7-9 (120), 13-14 (60), 18-24 (360)
-    expect(longestGapMinutes(blocks, day)).toBe(360);
   });
 });
 
@@ -187,14 +101,6 @@ describe('detectOverlap', () => {
   });
 });
 
-describe('greeting', () => {
-  it('follows the clock instead of always saying evening', () => {
-    expect(greeting(new Date('2026-09-21T08:00:00'))).toBe('Good morning');
-    expect(greeting(new Date('2026-09-21T14:00:00'))).toBe('Good afternoon');
-    expect(greeting(new Date('2026-09-21T21:00:00'))).toBe('Good evening');
-  });
-});
-
 describe('formatDuration', () => {
   it('formats whole hours', () => {
     expect(formatDuration(120)).toBe('2h');
@@ -204,5 +110,54 @@ describe('formatDuration', () => {
   });
   it('formats minutes only', () => {
     expect(formatDuration(45)).toBe('45m');
+  });
+});
+
+describe('openStretches', () => {
+  const at = (s: string) => new Date(`2026-09-21T${s}:00`);
+
+  it('is the whole span when nothing is logged', () => {
+    expect(openStretches([], dayStart, dayEnd)).toEqual([{ start: dayStart, end: dayEnd }]);
+  });
+
+  it('finds what lies between entries and after the last one', () => {
+    const blocks = [
+      block(1, '2026-09-21T00:00:00', '2026-09-21T07:00:00'),
+      block(2, '2026-09-21T09:00:00', '2026-09-21T13:00:00'),
+    ];
+    expect(openStretches(blocks, dayStart, at('20:00'))).toEqual([
+      { start: at('07:00'), end: at('09:00') },
+      { start: at('13:00'), end: at('20:00') },
+    ]);
+  });
+
+  it('merges overlapping entries first', () => {
+    const blocks = [
+      block(1, '2026-09-21T00:00:00', '2026-09-21T10:00:00'),
+      block(2, '2026-09-21T02:00:00', '2026-09-21T04:00:00'),
+      block(3, '2026-09-21T09:00:00', '2026-09-21T12:00:00'),
+    ];
+    expect(openStretches(blocks, dayStart, dayEnd)).toEqual([{ start: at('12:00'), end: dayEnd }]);
+  });
+
+  it('is empty for a full, reversed or future span', () => {
+    expect(openStretches([block(1, '2026-09-21T00:00:00', '2026-09-22T00:00:00')], dayStart, dayEnd)).toEqual([]);
+    expect(openStretches([], dayEnd, dayStart)).toEqual([]);
+  });
+
+  it('ignores slivers of a few minutes', () => {
+    expect(openStretches([block(1, '2026-09-21T00:00:00', '2026-09-21T07:57:00')], dayStart, at('08:00'))).toEqual([]);
+  });
+});
+
+describe('formatSpan', () => {
+  const span = (a: string, b: string) => formatSpan(new Date(a), new Date(b));
+
+  it('says AM or PM once when both ends share it', () => {
+    expect(span('2026-09-21T09:00:00', '2026-09-21T10:30:00')).toBe('9:00 – 10:30 AM');
+  });
+  it('says both when they differ, or when it wraps right round', () => {
+    expect(span('2026-09-21T11:00:00', '2026-09-21T13:00:00')).toBe('11:00 AM – 1:00 PM');
+    expect(span('2026-09-21T09:00:00', '2026-09-22T08:00:00')).toBe('9:00 AM – 8:00 AM');
   });
 });

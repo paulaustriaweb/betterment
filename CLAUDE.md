@@ -48,94 +48,52 @@ A personal iOS time and money tracker, built by one person for their own nightly
 
 ### Timeline
 The original 18-day plan assumed a Sept 9 start that never happened. It was replaced with a
-six-day plan on Sept 21, and that plan was finished the same day — see §10. All five tabs are
-built, so the remaining days are slack. Spend them on §12 and §13, not on new features.
+six-day plan on Sept 21, and that plan was finished the same day — see §10. That deadline has passed.
 
 ---
 
 ## 3. Design system
 
-**Direction: Soft Blush — locked 2026-09-21.** Light, warm, pink. Earlier dark explorations are dead; don't revive them.
+**Redesigned 2026-12-22** at the owner's request: the first design (Soft Blush — pink heroes,
+bento cards, five tabs) looked finished but wasn't usable. Every tab was the same number-in-a-
+pink-card with the real content hidden behind "tap to see", logging had eight entry points
+on one form, and Sleep and Work were nearly the same blue. The old canvas and its boards are
+history; `src/lib/colors.ts` and `src/components/ui.tsx` are the design system now.
 
-Full reference: **canvas — "Betterment — UI Direction"**, artifact `9j87CxXNxa9iK6aAWXZqTw`. Under the *"Final system — Soft Blush"* heading you'll find Overview, Agenda, Log, Money, Goals, plus three spec boards: **Design tokens — final**, **States & feedback**, and **Motion & microinteractions**. The screens are clickable prototypes, not pictures — match them, don't reinterpret them.
+### Principles
+- **Content first.** Open a tab and the thing itself is there: the day's entries, the
+  transactions, the goals. Never a summary card that hides a list behind a tap.
+- **One place per job.** A day is looked at and changed on Today. No second route to it.
+- **Rose means "you can act on this"** — the primary button, the selected tab or option, text
+  actions. It never decorates and never fills a card.
+- **Every other colour is an activity**, always beside its icon and name, never alone.
+- **Plain statements, no guilt.** "2h not logged", not a warning. No streaks or praise.
+- **Standard parts.** Large title, grouped cards with rows, segmented control, bottom sheet,
+  one pinned primary button. Nothing that needs explaining.
 
-`src/lib/colors.ts` is the code mirror of the tokens board. If they ever disagree, the board wins and the file gets fixed.
+### Tokens (`src/lib/colors.ts`)
+Neutral ground `#F6F3F4`, white cards, `well` for fields on a card, ink / inkSoft for text
+(inkFaint is icons only), `gap` gray for unlogged time. Type is the phone's own typeface,
+rounded for titles and figures: no font files, and it has the ₱ sign the old font lacked.
+Six styles: display 34 · title 28 · heading 19 · body 16.5 · sub 14 · caption 12.5 — nothing
+smaller except tab labels. Touch targets are 44pt. `tabular-nums` on figures.
 
-### Palette
-```
-ground     #FBEDF1   app background (warm blush — NOT white; cards float on it)
-surface    #FFFFFF   cards, tab bar
-ink        #2B1F24   primary text, dark "Logged" cards
-inkSoft    #6B5A61   secondary text — AA-safe on ground, don't go lighter for text
-inkFaint   #9E8B92   inactive icons only, never body text
-line       #F5DFE6   hairlines, dividers
-rose       #C43C6E   primary action, hero card fill
-roseDeep   #9E2A55   pressed state, text on tinted backgrounds
-rosePop    #F84E88   highlight — today's bar, "Longest gap" card, accents
-roseTint   #FFE3EC   chip fills, soft banners
-gap        #F2E4E8   unlogged time on bars — this color IS the product's core idea
-danger     #A63232   destructive actions, errors (deliberately not pink)
-```
-Category colors — each is a triple (`dot` for bars/markers, `fill`+`text` for agenda blocks and category cards). Every fill/text pair clears 4.5:1:
-```
-Work / Freelance  dot #5271C4  fill #DCE4F7  text #2E4488
-Study / School    dot #8663C4  fill #E8DEF7  text #5B3A9E
-Reading           dot #4E9B77  fill #D9EFE3  text #256247
-Sleep             dot #5E6BA8  fill #DFE2F2  text #3A4680
-Gaming            dot #CE9440  fill #FBEBD2  text #7E5312
-Scrolling         dot #4C9A96  fill #D7EDEB  text #2A6B68
-Watching          dot #C97361  fill #FADFD9  text #8F3C2A
-Other             dot #93858A  fill #EDE7E9  text #5C4F54
-```
-Type: **Instrument Sans** via `@expo-google-fonts/instrument-sans`. Scale, radii, spacing and elevation live in `src/lib/colors.ts` and on the tokens board. All numerals use `tabular-nums` so times don't jitter while steppers run.
+Activity colours were picked by search so every pair stays apart for colour-blind eyes too
+(worst ΔE 9.6, was 1.7). If one changes, re-check all pairs. Phones and backups still hold
+the old hexes; `currentColor()` maps them when categories are read, so there is no migration.
 
-No gradients, no glassmorphism, no emoji-as-icons, no Inter/Roboto. Plain 2px-stroke line icons via `react-native-svg`.
+Light only. No gradients, glass, emoji icons or shadows. Icons are 2px-stroke `react-native-svg`;
+`ActivityIcon` picks a drawing from the activity's *name* and falls back to its initial.
 
-### Layout language
-Bento: one wide hero card, then split half-cards, then a grid or list. Cards sit on the tinted ground with generous radii (24) and very tight shadows — depth comes from *value contrast* between cards (rose / ink / pop / white), never from heavy blur.
-
-### Density & disclosure (see the "Density & disclosure" board)
-Whitespace is a component, not leftover room — it's what makes the one display number readable.
-- **Five blocks per screen, maximum:** header · hero · one supporting group · one entry point · one action. A sixth block means something belongs behind disclosure.
-- **One question per screen.** Overview answers "how much is missing?". "Missing from what?" is a *different* question — it opens a sheet.
-- **Nothing below the fold** on the five primary screens. If it doesn't fit, it moves into a sheet — never shrink type or gaps to make room.
-- **Summary + one insight.** Show the total and the single most useful line ("Sleep leads at 29%"); the full breakdown is one tap away.
-- **Sheets, not screens,** for anything you'd immediately back out of: category breakdown, add expense, add goal, quick-log from an agenda gap, settings/export.
-- **Optional input starts collapsed.** Note and preview on Log are one-line rows until tapped, so nothing competes with duration → time → category → save.
-- **Slack collects in one place:** the primary action uses `marginTop: 'auto'` so empty space pools above it instead of leaking between rows.
-- Spacing scale: 26 top inset · 18 side rail · 11 between sibling cards · 15–18 between groups · 16–20 card padding.
-
-### Hierarchy law (see the "Hierarchy law" board — treat these as review criteria, not vibes)
-Six text levels exist. No screen invents a seventh.
-
-| | Level | Rule |
-|---|---|---|
-| L1 | Display 42/700 | **Exactly one per screen** — that screen's whole thesis (unaccounted hours, net, days left). Never two. |
-| L2 | Stat 25/700 | Inside cards only. Two or three per screen, never more. |
-| L3 | Title 23/700 | Screen name. Always top-left, same position on every page. |
-| L4 | Body 13/500 | Content rows — the only level allowed to repeat many times. |
-| L5 | Label 11.5/600 | Card labels, always paired with an icon chip so it reads as a header. |
-| L6 | Caption 10.5/400 | Support only. Never the sole home of information the user needs. |
-
-- **Weight before size.** 700 numbers/titles · 600 labels/actions · 500 body · 400 captions. Two levels never share both a size and a weight.
-- **Color reinforces rank**, never replaces it: `ink → inkSoft → inkFaint` follows the same ladder.
-- **One 18px rail.** Every title, label and row starts on the same left edge. Nothing is centered except empty states.
-- **Hero → split → detail** on every screen, so scanning habits carry across tabs.
-- **One rose surface above the fold.** Two rose cards means neither is emphasis.
-- **Numbers right, names left**, figures in `tabular-nums` so values form a readable column.
-- **Size only decreases going down a screen.** A bigger thing below a smaller thing means the hierarchy broke — treat it as a bug.
-
-### Interaction patterns (prototyped in the canvas — port these, don't reinvent)
-- **Range pills** (Overview, Money): tap switches every stat, the sparkline and the grid at once. Numbers count to their new value rather than snapping.
-- **Agenda gaps:** unlogged stretches render as **dashed, tappable blocks** labelled "2h 30m unaccounted — tap to log" that route to Log pre-filled. This is the single most important interaction in the app — the product's premise as a button.
-- **Log steppers:** duration is the primary control (−/+ 15m), start has its own steppers, end is derived. "End now" snaps to the current time. The preview bar and overlap banner update live as you adjust.
-- **Category chips:** horizontal snap-scroll (`ScrollView horizontal` + `snapToInterval` + `decelerationRate="fast"`), selected = ink fill + pop dot, with `Haptics.selectionAsync()`.
-- **Goals check:** circle fills, check draws, row strikes and animates down to Completed (`LayoutAnimation` or Reanimated — never teleport).
-- **Undo over confirm:** destructive-looking actions complete immediately and offer **Undo in a toast** (6s). Only genuinely destructive deletes get a confirm sheet. See the States board.
-- **Day bar / agenda / sparkline:** plain `<View>` flex-proportioned segments and inline `react-native-svg` polylines. No chart library — still a hard requirement.
-
-### Motion
-Four durations only: **90 / 160 / 240 / 320ms**. Standard easing `cubic-bezier(.2,.8,.2,1)` in, `(.4,0,1,1)` out; springs for sheets and toasts. Honor **Reduce Motion** by collapsing everything to a 120ms opacity cross-fade — the now-line pulse stops entirely, and no layout ever depends on an animation finishing. Per-element specs are on the Motion board.
+### Interaction
+- **Gaps are rows in the day**, where they happened, and tapping one opens `FillInSheet` on it.
+- **Undo over confirm:** deletes happen at once with Undo in a 6s toast. Only restore and erase
+  ask first.
+- Rows: tap to edit, swipe left to delete. Edit sheets also carry a Delete button, because a
+  swipe can't be discovered.
+- `Sheet` takes a `footer` that stays put while its content scrolls: the save button is never
+  below the fold.
+- Motion 160 / 240 / 320ms, for state changes only.
 
 ---
 
@@ -145,9 +103,9 @@ Four durations only: **90 / 160 / 240 / 320ms**. Standard easing `cubic-bezier(.
 | Layer | Choice | Why |
 |---|---|---|
 | Framework | React Native via Expo, **TypeScript strict mode** | catches the date-math bugs this app lives or dies on |
-| Navigation | expo-router (bottom tabs) | file-based, matches the 4-tab structure exactly |
+| Navigation | expo-router (bottom tabs) | file-based, matches the four tabs exactly |
 | Database | expo-sqlite | local, on-device, no server |
-| State | React state + small custom hooks per domain — **no Redux, no Zustand, no react-query** | app is 4 tabs and a handful of tables; a library here is weight with no payoff |
+| State | React state + small custom hooks per domain — **no Redux, no Zustand, no react-query** | app is four tabs and a handful of tables; a library here is weight with no payoff |
 | Notifications | expo-notifications (local only) | |
 | Dates | date-fns | |
 | Charts | Custom `<View>`-based bars — confirmed by the mockup, no library needed | |
@@ -159,33 +117,24 @@ Four durations only: **90 / 160 / 240 / 320ms**. Standard easing `cubic-bezier(.
 
 ### Folder structure
 ```
-src/app/                    expo-router routes (thin — screens compose components + hooks)
-  (tabs)/index.tsx           Overview
-  (tabs)/agenda.tsx          Agenda (vertical timeline + tappable gaps)
-  (tabs)/log.tsx             Log
+src/app/                    expo-router routes
+  (tabs)/index.tsx           Today — one day: ribbon, entries, gaps, fill in
+  (tabs)/trends.tsx          Trends — week or month
   (tabs)/money.tsx           Money
   (tabs)/goals.tsx           Goals
+  +not-found.tsx             sends old /log and /agenda addresses home
 src/
-  db/
-    client.ts                expo-sqlite connection, single instance
-    migrations.ts             ordered migration list, PRAGMA user_version runner
-    timeBlocks.ts             typed queries: insert/update/delete/listByDay/listByRange
-    transactions.ts           typed queries
-    goals.ts                  typed queries
-    settings.ts               get/set typed key-value (currency, reminder time, etc.)
-  hooks/
-    useTimeBlocks.ts           reads + exposes mutate fns; re-fetches after writes
-    useTransactions.ts
-    useGoals.ts
-    useSettings.ts
-  lib/
-    time.ts                   pure: unaccountedHours(), detectOverlap(), formatDuration()
-    currency.ts                pure: formatCurrency(amount, code) — no hardcoded ₱ in components
-    colors.ts                  design tokens from Section 3, one source of truth
+  db/                        typed async queries per table, migrations, backup
+  hooks/                     one per domain; useDbQuery + useWrite underneath
+  lib/                       pure logic, all of it tested
+    day.ts                    a day's rows, the stretches to fill in, which day it is
+    time.ts                   merging, openStretches (gaps), overlap, formatting
+    colors.ts                 design tokens
   components/
-    DayBar.tsx, WeekBars.tsx, CategoryChip.tsx, StatCard.tsx, GoalCard.tsx, TabBarIcon.tsx
-  constants/
-    categories.ts              seed data for first run (id, name, color, is_active)
+    ui.tsx                    Screen, Card, Row, Segmented, PeriodBar, Sheet, buttons
+    FillInSheet, EntrySheet   the two ways to log
+    DayRibbon, DayStrip, DayList, ActivityGrid, ActivityIcon, ActivityBars, …
+  constants/                 seed categories, money quick-picks
 ```
 
 ### State pattern (no library, and here's exactly how that stays sane)
@@ -261,41 +210,32 @@ Jest, logic-only, no component/UI test harness (not worth the setup cost at this
 
 ---
 
-## 5. Features (v1)
+## 5. Features
 
-Five tabs: **Overview · Agenda · Log · Money · Goals.**
+Four tabs: **Today · Trends · Money · Goals.** Settings is the gear on Today.
 
-### Tab 1 — Overview
-- Range pills (Today / This week / This month) driving every number on the screen
-- Hero card: "Xh unaccounted" as the single most prominent number, with a 7-point sparkline
-- Split cards: "Logged" (ink) and "Longest gap" (pop)
-- "Where it went" 2×2 category grid, with Unaccounted as the fourth, rose card
+### Today
+- Seven-day strip (tap the date for a calendar); the bar under each day is how much is logged
+- A midnight-to-midnight ribbon, then the day as a list: entries and unlogged stretches in order
+- **Fill in what's missing** (`FillInSheet`): from here until when, doing what? Tapping the
+  activity saves and moves to the next open stretch. "Your usual" offers repeated entries whole
+- **+** adds one entry by hand; tapping an entry edits it (both `EntrySheet`)
+- An empty day offers to copy the day before
+- Before the night ends (5 AM by default) the day is still yesterday's, titled "Tonight"
 
-### Tab 2 — Agenda
-- Month header, week date strip, vertical hour-gridded timeline with a live now-line
-- Logged blocks in category fill+text colors
-- **Gaps render as dashed, tappable "Nh unaccounted — tap to log" blocks** that route to Log pre-filled
+### Trends
+- Week or month, stepping back through time: average logged a day, a bar per day out of 24h,
+  every activity with its change since last time, daily targets, time awake after 11 PM
 
-### Tab 2 — Log
-- Add a time block: start, end, category (swipeable chip picker), optional note
-- Start defaults to the end of the last logged block
-- Edit/delete existing blocks
-- Overlap warning, non-blocking
-- Today's blocks list below the form
+### Money
+- What's left this month or year, in and out, running balance, every transaction by day
 
-### Tab 3 — Money *(cuttable if Section 10's 6 days run out)*
-- Add expense/income: amount, category or source, date, note
-- Monthly totals: spent / earned / net
-- Expenses/Income segmented list, most recent first
-
-### Tab 4 — Goals *(cuttable if Section 10's 6 days run out)*
-- Add goal + deadline, countdown in days, sorted nearest-first
-- Tap to mark complete (animates to Completed section)
+### Goals
+- Nearest date first with days left; done ones listed below
 
 ### Nightly reminder
-- Local notification, default 11:30 PM, configurable in settings
-- Tapping it opens directly to the Log tab
-- **Known limitation:** iOS won't let this override silent mode or force interaction. It's a nudge, not an alarm — the day bar's gray gap is what actually creates pressure.
+- Local notification, native only; tapping it opens Today already filling in.
+- iOS gives home-screen web apps no scheduled notifications, so it can't fire where the app ships.
 
 ---
 
@@ -405,26 +345,25 @@ currency validation, backup-file validation. There are no component tests; the U
 - **Spans are merged before summing** in `lib/time.ts`. Overlapping blocks are allowed by
   design, so naive summing double-counts minutes and can report negative unaccounted time.
 - **Two React Compiler lint rules bite repeatedly.** `react-hooks/set-state-in-effect`:
-  never sync state in an effect — adjust during render against a signature (see Log's route
-  params, and AddTransactionSheet loading the row being edited). `react-hooks/immutability`:
+  never sync state in an effect — adjust during render against a signature (see how EntrySheet
+  and AddTransactionSheet load the row being edited). `react-hooks/immutability`:
   no reassigning a variable inside `.map` during render (why `cumulative()` lives in
-  `lib/money.ts`). `react-hooks/refs` is disabled *locally* in `DayTrack` with the reasoning
-  inline — PanResponder callbacks never run during render, and recreating the responder
-  mid-drag would strand the baseline `gestureState.dx` is measured against.
+  `lib/money.ts`).
 - **Swipe rows use core `Animated` + `PanResponder`, not gesture-handler.** They render
   inside a `Modal`, where gesture-handler needs its own root view and silently stops
   responding without one.
 - **Wording is deliberately plain** (see §3 and the copy commit): "not logged" not
-  "unaccounted", "entry" not "block", "left over" not "net", "Day" not "Agenda".
-
-### Deliberate deviations from the mockups
-- The Log mockup has a close button; the real Log is a tab, so there is nothing to close.
-- Edit/delete live in sheets rather than permanent lists, keeping screens inside the
-  five-block density rule while preserving the CRUD the spec requires.
+  "unaccounted", "entry" not "block", "left" not "net", "activity" not "category" on screen.
 
 ---
 
 ## 12. Open items — read this before touching anything
+
+**The 2026-12-22 redesign (§3, §5) replaced Overview, Day and Log.** The notes below from
+September describe screens that no longer exist wherever they mention those, `ActivityChart`'s
+hourly bars, `StatCard`, `DayTrack` or `WalkthroughSheet`; the maths in `lib/` and the reasons
+still hold. Checked in the exported web build at 390×775 and 375×659, including an upgrade from
+the previous build's data and a restore. **Not yet seen on an iPhone.**
 
 Done on 2026-09-24, and verified in the exported web build (Edge headless + the desktop
 browser pane): the async migration, duplicate clean-up and restore-from-backup in
@@ -529,16 +468,14 @@ of them will reintroduce a failure that took a long time to find.
   Submits go through `useSubmitGuard`, which ignores a tap while a save is in flight.
 - **The toast is not a Modal.** A Modal on web is a full-screen layer and swallowed every
   tap while a toast was up. `ToastLayer` is a pass-through strip at the top.
-- **Log's from/to are `null` until touched** and follow the defaults until then (chain
-  from the last entry, else end at now); data arrives after the first render, so a value
-  captured at mount is wrong.
+- **Today waits for its data before opening the fill-in sheet**, and the sheet works from a
+  snapshot of the open stretches: saving an entry must not move them underneath it.
+- **A night is one entry.** `stretchesToFill` reaches back to last evening, and past midnight
+  on a finished day. Splitting at midnight would cut every sleep in two.
 - **`scripts/patch-expo-sqlite.js`** — see §11. Each fix is applied independently
   because CI restores a cached `node_modules` that may be half patched.
-- **Entries are edited as absolute moments** (Log's from/to are Dates). Offsets from
+- **Entries are edited as absolute moments** (from/to are Dates). Offsets from
   the day on screen once rewrote a midnight-crossing entry; don't reintroduce them.
-- **`appliedSignature` starts `null`** in Log. Tabs mount lazily, so the first tap on
-  a gap after launch is that screen's first render; seeding it with the incoming
-  params drops them and logs to today.
 - **`useNow`, not `new Date()` at mount.** Tabs never unmount; a frozen clock meant
   logging after midnight landed on yesterday.
 - **`web.output` stays `static`** — see §13.

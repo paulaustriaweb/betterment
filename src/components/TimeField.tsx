@@ -2,7 +2,7 @@ import { format } from 'date-fns/format';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { colors, font } from '@/lib/colors';
+import { colors, radius, type } from '@/lib/colors';
 import { parseClock, type Clock } from '@/lib/timeInput';
 
 interface Props {
@@ -63,8 +63,8 @@ export function TimeField({ label, value, hint, onCommit, onFlip }: Props) {
             returnKeyType="done"
             maxLength={7}
             placeholder="730"
-            placeholderTextColor="rgba(255,255,255,0.45)"
-            selectionColor={colors.surface}
+            placeholderTextColor={colors.inkFaint}
+            selectionColor={colors.rose}
             accessibilityLabel={`${label} time. Type it, like 7 30.`}
           />
         ) : (
@@ -101,25 +101,14 @@ export function TimeField({ label, value, hint, onCommit, onFlip }: Props) {
 }
 
 const styles = StyleSheet.create({
-  box: {
-    flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderRadius: 16,
-    paddingVertical: 11,
-    paddingHorizontal: 13,
-  },
-  label: { fontFamily: font.semibold, fontSize: 11.5, color: 'rgba(255,255,255,0.82)' },
-  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 4 },
-  time: {
-    fontFamily: font.bold,
-    fontSize: 25,
-    letterSpacing: -0.6,
-    color: colors.surface,
-    fontVariant: ['tabular-nums'],
-  },
-  input: { flex: 1, minWidth: 0, padding: 0, borderBottomWidth: 1.5, borderBottomColor: colors.surface },
-  meridiem: { backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 9, paddingVertical: 4, paddingHorizontal: 7 },
-  meridiemText: { fontFamily: font.semibold, fontSize: 11.5, color: colors.surface },
-  hint: { fontFamily: font.regular, fontSize: 10.5, color: 'rgba(255,255,255,0.75)', marginTop: 4 },
-  hintError: { fontFamily: font.semibold, color: colors.surface },
+  box: { flex: 1, backgroundColor: colors.well, borderRadius: radius.control, paddingHorizontal: 14, paddingVertical: 10 },
+  label: { ...type.caption, color: colors.inkSoft },
+  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  time: { ...type.display, fontSize: 26, lineHeight: 36, color: colors.ink },
+  // Web inputs have a default minimum width that would push AM/PM out of the box.
+  input: { flex: 1, minWidth: 0, padding: 0, height: 36 },
+  meridiem: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 6 },
+  meridiemText: { ...type.sub, fontWeight: '600', color: colors.roseDeep },
+  hint: { ...type.caption, fontWeight: '400', color: colors.inkSoft },
+  hintError: { color: colors.danger, fontWeight: '600' },
 });

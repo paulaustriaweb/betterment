@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, font } from '@/lib/colors';
+import { colors, radius, type } from '@/lib/colors';
+import { BackspaceIcon } from './icons';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'];
 
@@ -30,13 +31,13 @@ export function AmountPad({ value, onChange }: Props) {
       {KEYS.map((key) => (
         <Pressable
           key={key}
-          style={styles.key}
+          style={({ pressed }) => [styles.key, pressed && styles.pressed]}
           onPress={() => press(key)}
           accessibilityRole="button"
           accessibilityLabel={key === 'back' ? 'Delete last digit' : key === '.' ? 'Decimal point' : key}
         >
           {key === 'back' ? (
-            <Text style={styles.backLabel}>⌫</Text>
+            <BackspaceIcon color={colors.ink} />
           ) : (
             <Text style={styles.keyLabel}>{key}</Text>
           )}
@@ -47,13 +48,8 @@ export function AmountPad({ value, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  pad: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 },
-  key: {
-    width: '33.333%',
-    height: 54,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  keyLabel: { fontFamily: font.semibold, fontSize: 23, color: colors.ink },
-  backLabel: { fontFamily: font.medium, fontSize: 20, color: colors.inkSoft },
+  pad: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 },
+  key: { width: '33.33%', height: 54, alignItems: 'center', justifyContent: 'center', borderRadius: radius.control },
+  pressed: { backgroundColor: colors.well },
+  keyLabel: { ...type.title, fontSize: 25, fontWeight: '500', color: colors.ink },
 });

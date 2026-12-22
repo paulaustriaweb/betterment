@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
-import { colors, font } from '@/lib/colors';
+import { colors, type } from '@/lib/colors';
 import { monotonePath, nearestIndex, type Point } from '@/lib/curve';
 import * as haptics from '@/lib/haptics';
 
@@ -47,7 +47,7 @@ export function TrendChart({ values, slots, labels, format, height = DEFAULT_HEI
   const shown = scrub ?? values.length - 1;
   const at = points[shown];
   const label = scrub === null ? format(values[shown]) : `${labels[shown]} · ${format(values[shown])}`;
-  const pillWidth = Math.min(width - PAD_X * 2, label.length * 6.6 + 20);
+  const pillWidth = Math.min(width - PAD_X * 2, label.length * 7 + 20);
   const pillX = at ? Math.min(width - pillWidth - PAD_X, Math.max(PAD_X, at.x - pillWidth / 2)) : 0;
 
   function readAt(e: GestureResponderEvent) {
@@ -75,23 +75,24 @@ export function TrendChart({ values, slots, labels, format, height = DEFAULT_HEI
       {width > 0 && at ? (
         <Svg width={width} height={height} pointerEvents="none">
           {min < 0 ? (
-            <Line x1={PAD_X} x2={width - PAD_X} y1={zero} y2={zero} stroke="rgba(255,255,255,0.45)" strokeWidth={1} strokeDasharray="3 4" />
+            <Line x1={PAD_X} x2={width - PAD_X} y1={zero} y2={zero} stroke={colors.inkFaint} strokeWidth={1} strokeDasharray="3 4" />
           ) : null}
-          <Path d={area} fill="rgba(255,255,255,0.12)" />
-          <Path d={line} fill="none" stroke={colors.surface} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+          <Path d={area} fill={colors.ground} />
+          <Path d={line} fill="none" stroke={colors.ink} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
           {scrub !== null ? (
-            <Line x1={at.x} x2={at.x} y1={PAD_TOP - 4} y2={height - PAD_BOTTOM} stroke="rgba(255,255,255,0.6)" strokeWidth={1} />
+            <Line x1={at.x} x2={at.x} y1={PAD_TOP - 4} y2={height - PAD_BOTTOM} stroke={colors.inkFaint} strokeWidth={1} />
           ) : null}
-          <Circle cx={at.x} cy={at.y} r={7} fill="rgba(255,255,255,0.28)" />
-          <Circle cx={at.x} cy={at.y} r={3.6} fill={colors.surface} />
-          <Rect x={pillX} y={0} width={pillWidth} height={21} rx={10.5} fill={colors.surface} />
+          <Circle cx={at.x} cy={at.y} r={7} fill={colors.surface} />
+          <Circle cx={at.x} cy={at.y} r={4.5} fill={colors.ink} />
+          <Rect x={pillX} y={0} width={pillWidth} height={21} rx={10.5} fill={colors.ink} />
           <SvgText
             x={pillX + pillWidth / 2}
             y={14.5}
             textAnchor="middle"
-            fontSize={11}
-            fontFamily={font.bold}
-            fill={colors.rose}
+            fontSize={12}
+            fontFamily={type.display.fontFamily}
+            fontWeight="600"
+            fill={colors.surface}
           >
             {label}
           </SvgText>

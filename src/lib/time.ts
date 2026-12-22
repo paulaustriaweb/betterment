@@ -1,11 +1,8 @@
-import { addDays } from 'date-fns/addDays';
+import { addMinutes } from 'date-fns/addMinutes';
 import { differenceInMinutes } from 'date-fns/differenceInMinutes';
 import { format } from 'date-fns/format';
-import { startOfDay } from 'date-fns/startOfDay';
 
 import type { TimeBlock } from './types';
-
-const MINUTES_PER_DAY = 24 * 60;
 
 export interface Span {
   /** Minutes from the start of the range. */
@@ -47,19 +44,6 @@ export function unaccountedMinutesInRange(blocks: TimeBlock[], rangeStart: Date,
   return Math.max(0, total - loggedMinutesInRange(blocks, rangeStart, rangeEnd));
 }
 
-export function loggedMinutes(blocks: TimeBlock[], day: Date): number {
-  const dayStart = startOfDay(day);
-  return loggedMinutesInRange(blocks, dayStart, addDays(dayStart, 1));
-}
-
-export function unaccountedMinutes(blocks: TimeBlock[], day: Date): number {
-  return Math.max(0, MINUTES_PER_DAY - loggedMinutes(blocks, day));
-}
-
-export function unaccountedHours(blocks: TimeBlock[], day: Date): number {
-  return unaccountedMinutes(blocks, day) / 60;
-}
-
 /**
  * The later of the two is still in the future. Time that hasn't happened yet can't
  * be logged, so it must never count as "not logged" — at 8 AM with nothing logged
@@ -69,40 +53,29 @@ export function capAtNow(end: Date, now: Date): Date {
   return end < now ? end : now;
 }
 
-export interface GapBounds {
-  /** Nothing before this counts — the moment tracking started (the first entry ever). */
-  from?: Date | null;
-  /** Nothing after this counts — now, since the future can't be logged yet. */
-  until?: Date;
+export interface Stretch {
+  start: Date;
+  end: Date;
 }
 
-function minuteOf(moment: Date, dayStart: Date): number {
-  return Math.min(MINUTES_PER_DAY, Math.max(0, differenceInMinutes(moment, dayStart)));
-}
+/** Shorter than this isn't worth asking about. */
+const SLIVER = 5;
 
-/**
- * The unlogged stretches of a day, in minutes from midnight. The product's whole point.
- * Bounded: today's gaps end at now, and nothing before the first entry ever is a gap —
- * the app didn't exist for you yet.
- */
-export function findGaps(blocks: TimeBlock[], day: Date, bounds: GapBounds = {}): Span[] {
-  const dayStart = startOfDay(day);
-  const floor = bounds.from ? minuteOf(bounds.from, dayStart) : 0;
-  const limit = bounds.until ? minuteOf(bounds.until, dayStart) : MINUTES_PER_DAY;
-  const spans = merge(clampToRange(blocks, dayStart, addDays(dayStart, 1)));
-  const gaps: Span[] = [];
-  let cursor = floor;
-  for (const span of spans) {
-    if (span.start >= limit) break;
-    if (span.start > cursor) gaps.push({ start: cursor, end: span.start });
-    cursor = Math.max(cursor, span.end);
+/** What wasn't logged between two moments, oldest first. The product's whole point. */
+export function openStretches(blocks: TimeBlock[], start: Date, end: Date): Stretch[] {
+  if (end <= start) return [];
+  const limit = differenceInMinutes(end, start);
+  const out: Stretch[] = [];
+  let cursor = 0;
+  function push(to: number) {
+    if (to - cursor >= SLIVER) out.push({ start: addMinutes(start, cursor), end: to === limit ? end : addMinutes(start, to) });
   }
-  if (cursor < limit) gaps.push({ start: cursor, end: limit });
-  return gaps;
-}
-
-export function longestGapMinutes(blocks: TimeBlock[], day: Date, bounds: GapBounds = {}): number {
-  return findGaps(blocks, day, bounds).reduce((max, g) => Math.max(max, g.end - g.start), 0);
+  for (const span of merge(clampToRange(blocks, start, end))) {
+    push(span.start);
+    cursor = span.end;
+  }
+  push(limit);
+  return out;
 }
 
 /** Unlogged minutes between two moments — 0 if the window is empty or reversed. */
@@ -131,13 +104,6 @@ export function formatDuration(minutes: number): string {
   return `${h}h ${m}m`;
 }
 
-/** Compact form for stat cards: "7h 00m" keeps the column width stable. */
-export function formatHoursPadded(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes % 60);
-  return `${h}h ${m < 10 ? `0${m}` : m}m`;
-}
-
 /** First existing block whose range overlaps [candidateStart, candidateEnd), or null. */
 export function detectOverlap(
   existing: TimeBlock[],
@@ -154,17 +120,8 @@ export function detectOverlap(
   return null;
 }
 
-export function defaultStartTime(lastBlockEndTime: string | null): Date {
-  return lastBlockEndTime ? new Date(lastBlockEndTime) : new Date();
-}
-
-export function formatTime(iso: string): string {
-  return format(new Date(iso), 'h:mm a');
-}
-
-export function greeting(now: Date): string {
-  const hour = now.getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
+/** "9:00 – 10:30 AM", "11:00 AM – 1:00 PM" — AM/PM once when both ends share it. */
+export function formatSpan(start: Date, end: Date): string {
+  const same = format(start, 'a') === format(end, 'a') && end.getTime() - start.getTime() < 12 * 3600_000;
+  return `${format(start, same ? 'h:mm' : 'h:mm a')} – ${format(end, 'h:mm a')}`;
 }

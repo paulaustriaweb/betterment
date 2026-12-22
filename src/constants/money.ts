@@ -1,21 +1,23 @@
+import { categoryColors } from '@/lib/colors';
+
 /** Money categories are free text in the DB — this is just the quick-pick list. */
 export const EXPENSE_CATEGORIES = [
-  { label: 'Groceries', color: '#5271C4' },
-  { label: 'Transport', color: '#4C9A96' },
-  { label: 'Food', color: '#CE9440' },
-  { label: 'Subscriptions', color: '#8663C4' },
-  { label: 'Bills', color: '#C97361' },
-  { label: 'Other', color: '#93858A' },
+  { label: 'Groceries', color: categoryColors.work },
+  { label: 'Transport', color: categoryColors.scrolling },
+  { label: 'Food', color: categoryColors.gaming },
+  { label: 'Subscriptions', color: categoryColors.study },
+  { label: 'Bills', color: categoryColors.watching },
+  { label: 'Other', color: categoryColors.other },
 ] as const;
 
 export const INCOME_SOURCES = [
-  { label: 'Freelance', color: '#4E9B77' },
-  { label: 'Salary', color: '#5E6BA8' },
-  { label: 'Gift', color: '#C97361' },
-  { label: 'Other', color: '#93858A' },
+  { label: 'Freelance', color: categoryColors.reading },
+  { label: 'Salary', color: categoryColors.sleep },
+  { label: 'Gift', color: categoryColors.watching },
+  { label: 'Other', color: categoryColors.other },
 ] as const;
 
 export function moneyColor(label: string): string {
   const all = [...EXPENSE_CATEGORIES, ...INCOME_SOURCES];
-  return all.find((c) => c.label === label)?.color ?? '#93858A';
+  return all.find((c) => c.label === label)?.color ?? categoryColors.other;
 }

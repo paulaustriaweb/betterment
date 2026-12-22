@@ -1,19 +1,18 @@
 import { addDays } from 'date-fns/addDays';
-import { addHours } from 'date-fns/addHours';
 import { startOfDay } from 'date-fns/startOfDay';
 
 import type { Slice } from './report';
 import { capAtNow, minutesByCategory } from './time';
 import type { TimeBlock } from './types';
 
-/** One bar: a stretch of time and what filled it. */
+/** One bar: a day and what filled it. */
 export interface Column {
   start: Date;
   /** Per activity, in a fixed order so colours stack the same way in every bar. */
   segments: Slice[];
   /** Logged minutes in the bar, never more than `capacity`. */
   total: number;
-  /** What a full bar means: 60 for an hour, 1440 for a day. */
+  /** What a full bar means, in minutes. */
   capacity: number;
   /** Hasn't started yet — drawn as an empty track. */
   future: boolean;
@@ -28,12 +27,6 @@ function column(blocks: TimeBlock[], start: Date, end: Date, capacity: number, n
         .sort((a, b) => a.categoryId - b.categoryId);
   const total = Math.min(capacity, segments.reduce((sum, s) => sum + s.minutes, 0));
   return { start, segments, total, capacity, future };
-}
-
-/** A day as 24 hourly bars — when things happened, not just how much. */
-export function hourlyColumns(blocks: TimeBlock[], day: Date, now: Date): Column[] {
-  const base = startOfDay(day);
-  return Array.from({ length: 24 }, (_, h) => column(blocks, addHours(base, h), addHours(base, h + 1), 60, now));
 }
 
 /**

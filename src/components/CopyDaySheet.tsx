@@ -1,13 +1,14 @@
 import { format } from 'date-fns/format';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { TimeBlockInput } from '@/db/timeBlocks';
 import { useSubmitGuard } from '@/hooks/useSubmitGuard';
-import { colors, font } from '@/lib/colors';
+import { colors, type } from '@/lib/colors';
 import type { Draft } from '@/lib/copyDay';
-import { formatTime } from '@/lib/time';
+import { formatSpan } from '@/lib/time';
 import type { Category } from '@/lib/types';
+import { ActivityIcon } from './ActivityIcon';
 import { Banner } from './Banner';
 import { CheckIcon } from './icons';
 import { useToast } from './Toast';
@@ -78,54 +79,53 @@ export function CopyDaySheet({ visible, sourceDay, targetDay, drafts, categories
   return (
     <Sheet
       visible={visible}
-      title="Copy yesterday"
-      subtitle={`${format(sourceDay, 'EEE, MMM d')} onto ${format(targetDay, 'EEE, MMM d')}`}
+      title={`Copy ${format(sourceDay, 'EEEE')}`}
+      subtitle={`Onto ${format(targetDay, 'EEEE, MMMM d')}. Untick what didn't repeat.`}
       onClose={onClose}
+      footer={
+        <PrimaryButton
+          label={
+            // Saving fills the day, which empties the offer while the sheet slides away.
+            drafts.length === 0
+              ? 'Added'
+              : chosen.length === 0
+                ? 'Nothing picked'
+                : `Add ${chosen.length} ${chosen.length === 1 ? 'entry' : 'entries'}`
+          }
+          onPress={copy}
+          disabled={chosen.length === 0}
+        />
+      }
     >
-      {drafts.length === 0 ? (
-        <Text style={styles.empty}>
-          Nothing from yesterday fits — it would clash with what&apos;s logged, or it hasn&apos;t happened yet.
-        </Text>
-      ) : (
-        <ScrollView style={styles.list}>
-          {drafts.map((d, i) => {
-            const on = !skipped.has(i);
-            const cat = categories.find((c) => c.id === d.categoryId);
-            return (
-              <Pressable
-                key={`${d.startTime}-${d.categoryId}`}
-                style={styles.row}
-                onPress={() => toggle(i)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
-                accessibilityLabel={`${cat?.name ?? 'Entry'}, ${formatTime(d.startTime)} to ${formatTime(d.endTime)}`}
-              >
-                <View style={[styles.box, on && styles.boxOn]}>{on ? <CheckIcon color={colors.surface} size={12} /> : null}</View>
-                <View style={[styles.dot, { backgroundColor: cat?.color ?? colors.inkFaint }]} />
-                <Text style={[styles.name, !on && styles.off]} numberOfLines={1}>
-                  {cat?.name ?? 'Unknown'}
-                </Text>
-                <Text style={[styles.time, !on && styles.off]}>
-                  {formatTime(d.startTime)} – {formatTime(d.endTime)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      )}
+      {drafts.map((d, i) => {
+        const on = !skipped.has(i);
+        const cat = categories.find((c) => c.id === d.categoryId);
+        return (
+          <Pressable
+            key={`${d.startTime}-${d.categoryId}`}
+            style={[styles.row, i > 0 && styles.line]}
+            onPress={() => toggle(i)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={`${cat?.name ?? 'Entry'}, ${formatSpan(new Date(d.startTime), new Date(d.endTime))}`}
+          >
+            <View style={[styles.box, on && styles.boxOn]}>
+              {on ? <CheckIcon color={colors.surface} size={14} strokeWidth={3} /> : null}
+            </View>
+            <ActivityIcon name={cat?.name ?? ''} color={cat?.color ?? colors.inkFaint} size={36} />
+            <View style={[styles.text, !on && styles.off]}>
+              <Text style={styles.name} numberOfLines={1}>
+                {cat?.name ?? 'Unknown'}
+              </Text>
+              <Text style={styles.time}>{formatSpan(new Date(d.startTime), new Date(d.endTime))}</Text>
+            </View>
+          </Pressable>
+        );
+      })}
 
       {failed ? (
         <View style={styles.banner}>
           <Banner message="Couldn't add all of them — check the day, then try again." />
-        </View>
-      ) : null}
-
-      {drafts.length > 0 ? (
-        <View style={[styles.action, chosen.length === 0 && styles.disabled]} pointerEvents={chosen.length ? 'auto' : 'none'}>
-          <PrimaryButton
-            label={chosen.length === 0 ? 'Nothing picked' : `Add ${chosen.length} ${chosen.length === 1 ? 'entry' : 'entries'}`}
-            onPress={copy}
-          />
         </View>
       ) : null}
     </Sheet>
@@ -133,24 +133,21 @@ export function CopyDaySheet({ visible, sourceDay, targetDay, drafts, categories
 }
 
 const styles = StyleSheet.create({
-  empty: { fontFamily: font.regular, fontSize: 13, color: colors.inkSoft, paddingVertical: 20, lineHeight: 19 },
-  list: { marginTop: 12, maxHeight: 340 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, paddingVertical: 9 },
+  line: { borderTopWidth: 1, borderTopColor: colors.line },
   box: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
-    borderWidth: 1.5,
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    borderWidth: 2,
     borderColor: colors.inkFaint,
     alignItems: 'center',
     justifyContent: 'center',
   },
   boxOn: { backgroundColor: colors.rose, borderColor: colors.rose },
-  dot: { width: 9, height: 9, borderRadius: 5 },
-  name: { flex: 1, fontFamily: font.medium, fontSize: 13, color: colors.ink },
-  time: { fontFamily: font.regular, fontSize: 12, color: colors.inkSoft, fontVariant: ['tabular-nums'] },
-  off: { color: colors.inkFaint },
-  banner: { marginTop: 10 },
-  action: { marginTop: 16 },
-  disabled: { opacity: 0.4 },
+  text: { flex: 1 },
+  off: { opacity: 0.45 },
+  name: { ...type.body, fontWeight: '600', color: colors.ink },
+  time: { ...type.sub, color: colors.inkSoft, marginTop: 1, fontVariant: ['tabular-nums'] },
+  banner: { marginTop: 12 },
 });
