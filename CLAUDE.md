@@ -82,6 +82,10 @@ Activity colours were picked by search so every pair stays apart for colour-blin
 (worst ΔE 9.6, was 1.7). If one changes, re-check all pairs. Phones and backups still hold
 the old hexes; `currentColor()` maps them when categories are read, so there is no migration.
 
+Logo (2026-12-23): a 3D B whose lower half is an empty mould, the gap. The launch screen fills it
+(`constants/launchMark.ts`, inlined so it paints first); the favicon is a flat version. The logo is
+the one place with shading.
+
 Light only. No gradients, glass, emoji icons or shadows. Icons are 2px-stroke `react-native-svg`;
 `ActivityIcon` picks a drawing from the activity's *name* and falls back to its initial.
 

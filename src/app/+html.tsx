@@ -1,6 +1,7 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
 
+import { MARK_EMPTY, MARK_FILLED } from '@/constants/launchMark';
 import { colors } from '@/lib/colors';
 
 const QUICK_LAUNCH = `try {
@@ -55,28 +56,22 @@ input:focus { outline: 2px solid ${colors.rose}; outline-offset: -2px; }
 #launch.gone { opacity: 0; pointer-events: none; }
 #launch.gone .mark { transform: scale(1.12); transition: transform 420ms cubic-bezier(.4,0,1,1); }
 
-/* The sequence plays once, about two seconds: the mark pops in, its day bar fills one
-   stretch at a time (the app's idea in miniature), the name rises. If loading takes
-   longer, a shimmer runs over the full bar until it's done. */
+/* The sequence plays once, about two seconds: the logo pops in, its empty part fills up
+   (the app's idea in miniature), the name rises. If loading takes longer, a shimmer
+   runs over the full logo until it's done. */
 #launch .mark {
-  width: 84px; height: 84px; border-radius: 26px; background: ${colors.rose};
-  display: flex; align-items: center; justify-content: center;
+  position: relative; width: 84px; height: 84px; border-radius: 20px; overflow: hidden;
+  background: ${colors.rose} url(${MARK_EMPTY}) center / cover;
   box-shadow: 0 14px 30px rgba(196,60,110,.30);
   animation: launch-pop 560ms cubic-bezier(.2,.8,.2,1) both, launch-breathe 2.6s ease-in-out 1.7s infinite;
 }
-#launch .day {
-  position: relative; width: 52px; height: 13px; border-radius: 7px; background: rgba(255,255,255,.26);
-  display: flex; gap: 2px; overflow: hidden;
+#launch .fill {
+  position: absolute; inset: 0; background: url(${MARK_FILLED}) center / cover;
+  clip-path: inset(100% 0 0 0); animation: launch-fill 760ms cubic-bezier(.4,0,.2,1) .7s forwards;
 }
-#launch .day i { display: block; height: 100%; transform: scaleX(0); transform-origin: left;
-  animation: launch-fill 320ms cubic-bezier(.2,.8,.2,1) forwards; }
-#launch .day i:nth-child(1) { flex: 3; background: #344F8F; animation-delay: .45s; }
-#launch .day i:nth-child(2) { flex: 3; background: #2282FB; animation-delay: .72s; }
-#launch .day i:nth-child(3) { flex: 2; background: #3FB8A4; animation-delay: .99s; }
-#launch .day i:nth-child(4) { flex: 2; background: #D8A02C; animation-delay: 1.26s; }
-#launch .day::after {
+#launch .mark::after {
   content: ''; position: absolute; top: 0; bottom: 0; width: 40%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent);
   transform: translateX(-120%); animation: launch-shimmer 1.4s ease-in-out 1.7s infinite;
 }
 #launch .name { margin-top: 20px; font-size: 23px; font-weight: 700; letter-spacing: -0.6px; color: ${colors.ink};
@@ -88,17 +83,20 @@ input:focus { outline: 2px solid ${colors.rose}; outline-offset: -2px; }
   animation: launch-fade 400ms linear .8s both; }
 @keyframes launch-pop { from { transform: scale(.5) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes launch-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
-@keyframes launch-fill { to { transform: scaleX(1); } }
+/* The empty part sits in the lower half, between 42% and 90% down the picture. */
+@keyframes launch-fill { from { clip-path: inset(90% 0 0 0); } to { clip-path: inset(42% 0 0 0); } }
 @keyframes launch-shimmer { to { transform: translateX(300%); } }
 @keyframes launch-rise { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes launch-fade { from { opacity: 0; } to { opacity: 1; } }
 /* Already played today: show the finished mark and get out of the way. */
-#launch.quick .mark, #launch.quick .name, #launch.quick .tag, #launch.quick .status, #launch.quick .day i {
+#launch.quick .mark, #launch.quick .name, #launch.quick .tag, #launch.quick .status {
   animation: none; transform: none; opacity: 1; }
+#launch.quick .fill { animation: none; clip-path: none; }
 #launch.quick, #launch.quick.gone .mark { transition: opacity 160ms linear; transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  #launch .mark, #launch .name, #launch .tag, #launch .status, #launch .day i { animation: none; transform: none; opacity: 1; }
-  #launch .day::after { display: none; }
+  #launch .mark, #launch .name, #launch .tag, #launch .status { animation: none; transform: none; opacity: 1; }
+  #launch .fill { animation: none; clip-path: none; }
+  #launch .mark::after { display: none; }
   #launch, #launch.gone .mark { transition: opacity 120ms linear; transform: none; }
 }
 ` }} />
@@ -109,12 +107,7 @@ input:focus { outline: 2px solid ${colors.rose}; outline-offset: -2px; }
             into #launch-status and removes the screen once it's ready. Tap to skip. */}
         <div id="launch" aria-hidden="true">
           <div className="mark">
-            <div className="day">
-              <i />
-              <i />
-              <i />
-              <i />
-            </div>
+            <div className="fill" />
           </div>
           <div className="name">Betterment</div>
           <div className="tag">Where the day actually went</div>
