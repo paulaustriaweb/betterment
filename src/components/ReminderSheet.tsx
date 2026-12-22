@@ -1,131 +1,136 @@
-import { format } from 'date-fns/format';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
-import { useSetting } from '@/hooks/useSettings';
+import { useNightRing } from '@/hooks/useNightRing';
 import { colors, type } from '@/lib/colors';
-import {
-  cancelNightlyReminder,
-  formatReminderTime,
-  parseReminderTime,
-  remindersSupported,
-  scheduleNightlyReminder,
-} from '@/lib/notifications';
-import { useToast } from './Toast';
-import { Sheet, Stepper, Toggle } from './ui';
+import { parseRingTime, RING_TIMES } from '@/lib/nightRing';
+import { cancelNightlyReminder, remindersSupported, scheduleNightlyReminder } from '@/lib/notifications';
+import { playTone, tonesSupported, type Tone } from '@/lib/ringtone';
+import { CalendarIcon } from './icons';
+import { Row, Segmented, Sheet, Toggle, type SegmentOption } from './ui';
 
-const STEP = 15;
+const TONES: SegmentOption[] = [
+  { key: 'chime', label: 'Chime' },
+  { key: 'marimba', label: 'Marimba' },
+  { key: 'alarm', label: 'Alarm' },
+];
 
+/** When to ask about the day, and what it sounds like. */
 export function ReminderSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const [time, setTime] = useSetting('reminder_time', '23:30');
-  const [enabled, setEnabled] = useSetting('reminder_enabled', '0');
+  const { on, setOn, time, setTime, tone, setTone } = useNightRing();
   const [denied, setDenied] = useState(false);
-  // What the steppers show while a write is in flight. Stepping from the stored
-  // value alone would lose a quick second tap — both would start from the same time.
-  const [pendingTime, setPendingTime] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const toast = useToast();
+  const label = RING_TIMES.find((t) => t.key === time)?.label ?? '12 AM';
 
-  const { hour, minute } = parseReminderTime(pendingTime ?? time);
-  const on = enabled === '1' && remindersSupported;
+  async function save(write: () => Promise<void>) {
+    try {
+      await write();
+      setError(null);
+    } catch (e) {
+      console.error('reminder save failed', e);
+      setError("Couldn't save that — try again.");
+    }
+  }
 
-  async function apply(nextOn: boolean, h: number, m: number) {
+  /** Native only: the notification has to match what was just saved. */
+  async function reschedule(nextOn: boolean, nextTime: string) {
+    if (!remindersSupported) return;
     if (!nextOn) {
       await cancelNightlyReminder();
       setDenied(false);
       return;
     }
-    const scheduled = await scheduleNightlyReminder(h, m);
+    const { hour, minute } = parseRingTime(nextTime);
+    const scheduled = await scheduleNightlyReminder(hour, minute);
     setDenied(!scheduled);
-    if (!scheduled) await setEnabled('0');
-  }
-
-  async function toggle(next: boolean) {
-    try {
-      await setEnabled(next ? '1' : '0');
-      setError(null);
-      toast(next ? 'Reminder on.' : 'Reminder off.');
-    } catch (e) {
-      console.error('reminder toggle failed', e);
-      setError("Couldn't save that — try again.");
-      return;
-    }
-    apply(next, hour, minute).catch((e: unknown) => console.error('reminder schedule failed', e));
-  }
-
-  async function shift(delta: number) {
-    const total = (hour * 60 + minute + delta + 1440) % 1440;
-    const h = Math.floor(total / 60);
-    const m = total % 60;
-    const next = formatReminderTime(h, m);
-    setPendingTime(next);
-    try {
-      await setTime(next);
-      setError(null);
-    } catch (e) {
-      console.error('reminder time save failed', e);
-      setPendingTime(null);
-      setError("Couldn't save that — try again.");
-      return;
-    }
-    if (on) apply(true, h, m).catch((e: unknown) => console.error('reminder schedule failed', e));
+    if (!scheduled) await setOn('0');
   }
 
   return (
-    <Sheet visible={visible} title="Nightly reminder" onClose={onClose}>
+    <Sheet visible={visible} title="Nightly question" subtitle="Rings and asks what you did that day" onClose={onClose}>
       <View style={styles.toggleRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.toggleTitle}>Remind me each night</Text>
-          <Text style={styles.toggleHint}>
-            {remindersSupported ? (on ? 'On' : 'Off') : 'Unavailable here'}
-          </Text>
-        </View>
-        <Toggle label="Remind me each night" value={on} onChange={toggle} disabled={!remindersSupported} />
+        <Text style={styles.label}>Ask me every night</Text>
+        <Toggle
+          label="Ask me every night"
+          value={on}
+          onChange={(next) =>
+            save(async () => {
+              await setOn(next ? '1' : '0');
+              await reschedule(next, time);
+            })
+          }
+        />
       </View>
 
-      <View style={styles.timeRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.timeLabel}>Time</Text>
-          <Text style={[styles.timeValue, !on && styles.timeValueOff]}>
-            {format(new Date(2026, 0, 1, hour, minute), 'h:mm a')}
-          </Text>
-        </View>
-        <View style={styles.steppers}>
-          <Stepper direction="down" label="15 minutes earlier" onPress={() => shift(-STEP)} />
-          <Stepper direction="up" label="15 minutes later" onPress={() => shift(STEP)} />
-        </View>
+      <View style={styles.choice}>
+        <Text style={styles.label}>Time</Text>
+        <Segmented
+          options={RING_TIMES}
+          value={time}
+          onChange={(next) =>
+            save(async () => {
+              await setTime(next);
+              if (on) await reschedule(true, next);
+            })
+          }
+        />
       </View>
 
-      {error ? <Text style={styles.denied}>{error}</Text> : null}
+      {tonesSupported ? (
+        <View style={styles.choice}>
+          <Text style={styles.label}>Ringtone</Text>
+          <Segmented
+            options={TONES}
+            value={tone}
+            onChange={(next) => {
+              // Heard as it's picked — and inside the tap, or the browser keeps it quiet.
+              playTone(next as Tone);
+              save(() => setTone(next));
+            }}
+          />
+        </View>
+      ) : null}
 
-      {!remindersSupported ? (
-        <Text style={styles.note}>
-          A home-screen web app gets no scheduled notifications on iOS, so this can&apos;t fire here. A daily
-          alarm on your phone does the same job.
-        </Text>
-      ) : denied ? (
-        <Text style={styles.denied}>
-          iOS denied notification permission. Turn it on in Settings › Notifications.
-        </Text>
-      ) : (
-        <Text style={styles.note}>
-          iOS won&apos;t let this ring through silent mode or force you to answer. It&apos;s one nudge
-          a night.
-        </Text>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {denied ? (
+        <Text style={styles.error}>iOS denied notification permission. Turn it on in Settings › Notifications.</Text>
+      ) : null}
+
+      {remindersSupported ? null : (
+        <View style={styles.closed}>
+          <Text style={styles.heading}>When the app is closed</Text>
+          <Text style={styles.note}>
+            An iPhone doesn&apos;t let a home-screen app ring while it&apos;s closed. If Betterment isn&apos;t open at{' '}
+            {label}, it asks when you next open it that night. To hear something either way, add an alert to your calendar:
+          </Text>
+          <Row
+            first
+            icon={<CalendarIcon color={colors.inkSoft} size={20} />}
+            title={`Add a ${label} calendar alert`}
+            hint="Repeats every day. Delete the event to stop it."
+            onPress={() => {
+              const file = `${time.replace(':', '').padStart(4, '0')}.ics`;
+              Linking.openURL(`/alarms/${file}`).catch((e: unknown) => {
+                console.error('calendar alert failed', e);
+                setError("Couldn't open the calendar file — try again.");
+              });
+            }}
+          />
+          <Text style={styles.note}>
+            For one that keeps ringing until you stop it, set a repeating {label} alarm in the Clock app.
+          </Text>
+        </View>
       )}
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 },
-  toggleTitle: { ...type.body, color: colors.ink },
-  toggleHint: { ...type.sub, color: colors.inkSoft, marginTop: 1 },
-  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line },
-  timeLabel: { ...type.sub, color: colors.inkSoft },
-  timeValue: { ...type.display, fontSize: 28, color: colors.ink },
-  timeValueOff: { color: colors.inkSoft },
-  steppers: { flexDirection: 'row', gap: 10 },
-  note: { ...type.sub, color: colors.inkSoft, lineHeight: 20, marginTop: 16 },
-  denied: { ...type.sub, color: colors.danger, lineHeight: 20, marginTop: 16 },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
+  label: { ...type.body, color: colors.ink },
+  choice: { gap: 8, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.line },
+  closed: { marginTop: 14 },
+  heading: { ...type.heading, color: colors.ink, marginBottom: 6 },
+  note: { ...type.sub, color: colors.inkSoft, lineHeight: 20 },
+  error: { ...type.sub, color: colors.danger, lineHeight: 20, marginTop: 8 },
 });

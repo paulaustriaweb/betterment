@@ -1,18 +1,6 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, Text } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 
-import { colors, motion, radius, spacing, type } from '@/lib/colors';
-import { CloseIcon } from './icons';
-import { ToastLayer } from './ToastLayer';
+import { ToastView } from './ToastView';
 
 export interface ToastAction {
   label: string;
@@ -20,10 +8,12 @@ export interface ToastAction {
   onPress: () => unknown;
 }
 
-interface ToastOptions {
+export interface ToastOptions {
   /** Shown as a button on the right — "Undo" after something was removed. */
   action?: ToastAction;
   tone?: 'default' | 'danger';
+  /** What the toast is about: an activity's own icon, or a bin. A tick otherwise. */
+  icon?: { name: string; color: string } | 'removed';
   durationMs?: number;
 }
 
@@ -36,50 +26,40 @@ export function useToast(): Show {
   return useContext(ToastContext);
 }
 
-interface Current {
+export interface CurrentToast {
   key: number;
   message: string;
   options?: ToastOptions;
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toast, setToast] = useState<Current | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [toast, setToast] = useState<CurrentToast | null>(null);
   const nextKey = useRef(0);
 
-  const dismiss = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    setToast(null);
-  }, []);
+  // Only the toast that asked: an old one finishing its exit mustn't take a new one along.
+  const dismiss = useCallback((key: number) => setToast((now) => (now?.key === key ? null : now)), []);
 
   const show = useCallback<Show>((message, options) => {
-    if (timer.current) clearTimeout(timer.current);
     nextKey.current += 1;
     setToast({ key: nextKey.current, message, options });
-    // Longer for anything with an action — Undo is useless if it's gone already.
-    const ms = options?.durationMs ?? (options?.action ? 6000 : 3200);
-    timer.current = setTimeout(() => setToast(null), ms);
   }, []);
 
   // Undo is a write like any other. Unguarded, a failed one threw out of a press
   // handler and said nothing.
   const runAction = useCallback(
     async (action: ToastAction) => {
-      dismiss();
+      // Gone at once, so a second tap can't undo twice.
+      setToast(null);
       try {
         await action.onPress();
+        show(action.label === 'Undo' ? 'Undone.' : 'Done.');
       } catch (error) {
         console.error(`toast action failed: ${action.label}`, error);
         show(`Couldn't ${action.label.toLowerCase()} that — try again.`, { tone: 'danger' });
       }
     },
-    [dismiss, show]
+    [show]
   );
-
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
 
   return (
     <ToastContext.Provider value={show}>
@@ -88,117 +68,3 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     </ToastContext.Provider>
   );
 }
-
-function ToastView({
-  current,
-  onDismiss,
-  onAction,
-}: {
-  current: Current;
-  onDismiss: () => void;
-  onAction: (action: ToastAction) => void;
-}) {
-  const [slide] = useState(() => new Animated.Value(0));
-  const [drag] = useState(() => new Animated.ValueXY());
-  const insets = useSafeAreaInsets();
-  const { message, options } = current;
-  const action = options?.action;
-
-  // Flick it sideways or up to get rid of it. Move-only, so a tap still reaches
-  // Undo and the close button.
-  const [swipe] = useState(() =>
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 6 || g.dy < -6,
-      onPanResponderMove: (_, g) => drag.setValue({ x: g.dx, y: Math.min(0, g.dy) }),
-      onPanResponderRelease: (_, g) => {
-        const sideways = Math.abs(g.dx) > 70 || Math.abs(g.vx) > 0.5;
-        const upwards = g.dy < -24 || g.vy < -0.5;
-        if (!sideways && !upwards) {
-          Animated.spring(drag, { toValue: { x: 0, y: 0 }, useNativeDriver: true }).start();
-          return;
-        }
-        Animated.timing(drag, {
-          toValue: sideways ? { x: Math.sign(g.dx || g.vx) * 480, y: 0 } : { x: 0, y: -140 },
-          duration: motion.quick,
-          useNativeDriver: true,
-        }).start(onDismiss);
-      },
-      onPanResponderTerminate: () =>
-        Animated.spring(drag, { toValue: { x: 0, y: 0 }, useNativeDriver: true }).start(),
-    })
-  );
-
-  useEffect(() => {
-    Animated.timing(slide, {
-      toValue: 1,
-      duration: motion.base,
-      useNativeDriver: true,
-    }).start();
-  }, [slide]);
-
-  const danger = options?.tone === 'danger';
-  const fade = drag.x.interpolate({ inputRange: [-240, 0, 240], outputRange: [0, 1, 0], extrapolate: 'clamp' });
-
-  return (
-    // At the top, clear of the primary action at the bottom of every screen, so the
-    // next thing can be done while this is still showing.
-    <ToastLayer>
-      <Animated.View
-        {...swipe.panHandlers}
-        style={[
-          styles.toast,
-          danger && styles.toastDanger,
-          {
-            marginTop: insets.top + 10,
-            opacity: Animated.multiply(slide, fade),
-            transform: [
-              { translateX: drag.x },
-              { translateY: Animated.add(slide.interpolate({ inputRange: [0, 1], outputRange: [-16, 0] }), drag.y) },
-            ],
-          },
-        ]}
-      >
-        <Text style={styles.message} numberOfLines={2} accessibilityLiveRegion="polite">
-          {message}
-        </Text>
-        {action ? (
-          <Pressable
-            onPress={() => onAction(action)}
-            accessibilityRole="button"
-            accessibilityLabel={action.label}
-            style={styles.action}
-          >
-            <Text style={styles.actionLabel}>{action.label}</Text>
-          </Pressable>
-        ) : null}
-        <Pressable
-          onPress={onDismiss}
-          accessibilityRole="button"
-          accessibilityLabel="Dismiss"
-          style={styles.close}
-        >
-          <CloseIcon color="rgba(255,255,255,0.75)" size={14} />
-        </Pressable>
-      </Animated.View>
-    </ToastLayer>
-  );
-}
-
-const styles = StyleSheet.create({
-  toast: {
-    marginHorizontal: spacing.gutter,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: colors.ink,
-    borderRadius: radius.control + 4,
-    minHeight: 52,
-    paddingLeft: 18,
-    paddingRight: 6,
-  },
-  toastDanger: { backgroundColor: colors.danger },
-  message: { ...type.sub, flex: 1, fontWeight: '500', color: colors.surface, lineHeight: 20, paddingVertical: 12 },
-  action: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
-  actionLabel: { ...type.sub, fontWeight: '700', color: '#FFB3CD' },
-  close: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
-});

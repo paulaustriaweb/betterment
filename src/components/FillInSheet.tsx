@@ -10,13 +10,15 @@ import { useSubmitGuard } from '@/hooks/useSubmitGuard';
 import { colors, radius, type } from '@/lib/colors';
 import { minutesLeft, nextStretch } from '@/lib/day';
 import * as haptics from '@/lib/haptics';
+import { needsNote, recentNotes } from '@/lib/otherNotes';
 import { usualFrom, type Routine } from '@/lib/routines';
-import { formatDuration, type Stretch } from '@/lib/time';
+import { formatDuration, formatSpan, type Stretch } from '@/lib/time';
 import { clockAfter } from '@/lib/timeInput';
-import type { Category } from '@/lib/types';
+import type { Category, TimeBlock } from '@/lib/types';
 import { ActivityGrid } from './ActivityGrid';
 import { ActivityIcon } from './ActivityIcon';
 import { Banner } from './Banner';
+import { NoteField } from './NoteField';
 import { TimeField } from './TimeField';
 import { PrimaryButton, Sheet, TextButton } from './ui';
 
@@ -31,9 +33,17 @@ interface Props {
   categories: Category[];
   /** Repeated entries — the ones that usually start here are offered as one tap. */
   routines: Routine[];
+  /** The last few weeks, for notes written on Other before. */
+  recent: TimeBlock[];
   add: (input: TimeBlockInput) => Promise<number>;
   remove: (id: number) => Promise<void>;
   onClose: () => void;
+}
+
+/** Other was picked: what it was still has to be asked. */
+interface Asking {
+  category: Category;
+  to: Date;
 }
 
 interface Step {
@@ -47,12 +57,14 @@ interface Step {
  * Tapping the activity saves that part and moves to the next, through every open
  * stretch. Back undoes the last one; Skip leaves a part unlogged on purpose.
  */
-export function FillInSheet({ stretches, now, categories, routines, add, remove, onClose }: Props) {
+export function FillInSheet({ stretches, now, categories, routines, recent, add, remove, onClose }: Props) {
   const [plan, setPlan] = useState<Stretch[]>([]);
   const [cursor, setCursor] = useState<Date | null>(null);
   const [untilChoice, setUntil] = useState<Date | null>(null);
   const [steps, setSteps] = useState<Step[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [asking, setAsking] = useState<Asking | null>(null);
+  const [note, setNote] = useState('');
   const submit = useSubmitGuard(250);
 
   // The sheet stays mounted: start fresh each time it opens, during render rather than
@@ -65,6 +77,7 @@ export function FillInSheet({ stretches, now, categories, routines, add, remove,
       setCursor(null);
       setUntil(null);
       setSteps([]);
+      setAsking(null);
       setNotice(null);
     }
   }
@@ -76,6 +89,7 @@ export function FillInSheet({ stretches, now, categories, routines, add, remove,
     setCursor(to);
     setUntil(null);
     setNotice(null);
+    setAsking(null);
   }
 
   function back() {
@@ -133,10 +147,20 @@ export function FillInSheet({ stretches, now, categories, routines, add, remove,
     setNotice(past ? `This stretch ends at ${format(end, 'h:mm a')}, so it stops there.` : null);
   }
 
-  function logAs(category: Category, to: Date = until) {
+  function pick(category: Category, to: Date = until) {
+    if (needsNote(category)) {
+      setNote('');
+      setNotice(null);
+      setAsking({ category, to });
+    } else {
+      logAs(category, to, null);
+    }
+  }
+
+  function logAs(category: Category, to: Date, written: string | null) {
     submit(async () => {
       try {
-        const id = await add({ startTime: start.toISOString(), endTime: to.toISOString(), categoryId: category.id, note: null });
+        const id = await add({ startTime: start.toISOString(), endTime: to.toISOString(), categoryId: category.id, note: written?.trim() || null });
         haptics.tick();
         setSteps((prev) => [...prev, { id, start, minutes: differenceInMinutes(to, start) }]);
         moveTo(to);
@@ -145,6 +169,42 @@ export function FillInSheet({ stretches, now, categories, routines, add, remove,
         setNotice("Couldn't save that — try again.");
       }
     });
+  }
+
+  if (asking) {
+    const { category, to } = asking;
+    return (
+      <Sheet
+        visible={stretches !== null}
+        title="What was it?"
+        subtitle={`${formatSpan(start, to)}, ${formatDuration(differenceInMinutes(to, start))}`}
+        onClose={onClose}
+        footer={
+          <>
+            <PrimaryButton
+              label={note.trim() ? 'Save' : 'Save without a note'}
+              onPress={() => logAs(category, to, note)}
+            />
+            <TextButton label="Pick something else" onPress={() => setAsking(null)} />
+          </>
+        }
+      >
+        <NoteField
+          value={note}
+          onChange={setNote}
+          placeholder="Like groceries, or a family visit"
+          suggestions={recentNotes(recent, category.id)}
+          onSuggest={(s) => logAs(category, to, s)}
+          onSubmit={() => logAs(category, to, note)}
+          autoFocus
+        />
+        {notice ? (
+          <View style={styles.notice}>
+            <Banner message={notice} />
+          </View>
+        ) : null}
+      </Sheet>
+    );
   }
 
   return (
@@ -205,7 +265,7 @@ export function FillInSheet({ stretches, now, categories, routines, add, remove,
         <Pressable
           key={`${category.id}-${to.getTime()}`}
           style={({ pressed }) => [styles.usual, pressed && styles.pressed]}
-          onPress={() => logAs(category, to)}
+          onPress={() => pick(category, to)}
           accessibilityRole="button"
           accessibilityLabel={`Your usual: log ${category.name} until ${format(to, 'h:mm a')}`}
         >
@@ -221,7 +281,7 @@ export function FillInSheet({ stretches, now, categories, routines, add, remove,
       ))}
 
       <View style={styles.grid}>
-        <ActivityGrid categories={categories} onPick={(c) => logAs(c)} />
+        <ActivityGrid categories={categories} onPick={(c) => pick(c)} />
       </View>
     </Sheet>
   );

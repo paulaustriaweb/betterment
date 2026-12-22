@@ -40,6 +40,10 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: `body { background-color: ${colors.ground}; }
+:focus-visible { outline-color: ${colors.rose}; }
+input:focus { outline: 2px solid ${colors.rose}; outline-offset: -2px; }
+/* In a browser tab the toolbars come and go; dvh keeps the tab bar above them. */
+@media (display-mode: browser) { html, body, #root { height: 100dvh; } }
 #launch {
   position: fixed; inset: 0; z-index: 2000; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center;

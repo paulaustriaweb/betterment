@@ -1,9 +1,10 @@
 import { addDays } from 'date-fns/addDays';
+import { differenceInMinutes } from 'date-fns/differenceInMinutes';
 import { format } from 'date-fns/format';
 import { isSameDay } from 'date-fns/isSameDay';
 import { startOfDay } from 'date-fns/startOfDay';
 import { subDays } from 'date-fns/subDays';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -14,6 +15,7 @@ import { DayStrip } from '@/components/DayStrip';
 import { EntrySheet, type EntryTarget } from '@/components/EntrySheet';
 import { FillInSheet } from '@/components/FillInSheet';
 import { CopyIcon, PlusIcon } from '@/components/icons';
+import { MissedDays } from '@/components/MissedDays';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { SettingsButton } from '@/components/SettingsButton';
 import { useToast } from '@/components/Toast';
@@ -25,6 +27,7 @@ import { useTimeBlockEdits, useTimeBlocksForRange, useTrackingStart } from '@/ho
 import { colors, type } from '@/lib/colors';
 import { copyDay } from '@/lib/copyDay';
 import { dayRows, loggingDay, minutesLeft, newEntrySpan, stretchesToFill, stripDays } from '@/lib/day';
+import { missedDays } from '@/lib/nightRing';
 import { findRoutines } from '@/lib/routines';
 import { capAtNow, formatDuration, loggedMinutesInRange, type Stretch } from '@/lib/time';
 import type { TimeBlock } from '@/lib/types';
@@ -41,6 +44,7 @@ export default function TodayScreen() {
   const { add, update, remove } = useTimeBlockEdits();
   const [weekStart] = useSetting('week_starts_on', '0');
   const [nightEnds] = useSetting('night_ends', '5');
+  const [skippedBefore, setSkippedBefore] = useSetting('missed_skipped_before', '');
   const [entryLength] = useSetting('default_duration', '60');
 
   // Null follows the day being logged, so an app left open overnight moves on by itself.
@@ -60,7 +64,7 @@ export default function TodayScreen() {
   const { blocks, ready, loaded } = useTimeBlocksForRange(subDays(days[0], 1), addDays(days[6], 2));
   const today = startOfDay(now).getTime();
   const recentRange = useMemo(() => [subDays(new Date(today), 21), addDays(new Date(today), 1)], [today]);
-  const { blocks: recent } = useTimeBlocksForRange(recentRange[0], recentRange[1]);
+  const { blocks: recent, ready: recentReady } = useTimeBlocksForRange(recentRange[0], recentRange[1]);
   const routines = useMemo(() => findRoutines(recent, 10), [recent]);
 
   const dayBlocks = blocks.filter((b) => new Date(b.startTime) < dayEnd && new Date(b.endTime) > day);
@@ -73,15 +77,27 @@ export default function TodayScreen() {
   const drafts =
     dayBlocks.length === 0 && !beforeTracking ? copyDay(blocks, subDays(day, 1), day, dayBlocks, now) : [];
 
-  // Tapping the nightly reminder lands here with ?fill=…, straight into filling in.
-  // Adjusted during render, and only once the day's entries are really loaded.
-  const { fill } = useLocalSearchParams<{ fill?: string }>();
+  // Going to a day and straight into filling it in: the nightly question lands here with
+  // ?fill=…&day=…, a missed day with a tap. Adjusted during render, and the sheet only
+  // opens once that day's entries are really loaded.
+  const params = useLocalSearchParams<{ fill?: string; day?: string }>();
+  const router = useRouter();
   const [handledFill, setHandledFill] = useState<string | undefined>(undefined);
-  if (fill !== handledFill && ready && trackingLoaded) {
-    setHandledFill(fill);
-    setPicked(null);
-    if (fill && isCurrent && toFill > 0) setFilling(stretches);
+  const [wanted, setWanted] = useState<Date | null>(null);
+  if (params.fill !== handledFill) {
+    setHandledFill(params.fill);
+    if (params.fill) setWanted(params.day ? new Date(`${params.day}T00:00:00`) : currentDay);
   }
+  if (wanted && !isSameDay(wanted, day)) {
+    setPicked(isSameDay(wanted, currentDay) ? null : wanted);
+  } else if (wanted && ready && trackingLoaded) {
+    setWanted(null);
+    if (toFill > 0) setFilling(stretches);
+  }
+
+  const missed = isCurrent && recentReady
+    ? missedDays(recent, trackingStart, currentDay, skippedBefore ? new Date(skippedBefore) : null)
+    : [];
 
   // One blank frame on a cold start beats a day computed from nothing.
   if (!loaded || !trackingLoaded) return <View style={styles.blank} />;
@@ -96,6 +112,7 @@ export default function TodayScreen() {
       await remove(block.id);
       setEntry(null);
       toast('Entry deleted.', {
+        icon: 'removed',
         action: {
           label: 'Undo',
           onPress: () =>
@@ -155,6 +172,17 @@ export default function TodayScreen() {
           onSelect={(d) => setPicked(isSameDay(d, currentDay) ? null : d)}
         />
 
+        <MissedDays
+          days={missed}
+          onFill={setWanted}
+          onSkip={() =>
+            setSkippedBefore(currentDay.toISOString()).catch((error: unknown) => {
+              console.error('skip missed days failed', error);
+              toast("Couldn't save that — try again.", { tone: 'danger' });
+            })
+          }
+        />
+
         <Card>
           <View
             style={styles.totals}
@@ -207,19 +235,27 @@ export default function TodayScreen() {
         now={now}
         categories={categories}
         routines={routines}
+        recent={recent}
         add={add}
         remove={remove}
-        onClose={() => setFilling(null)}
+        onClose={() => {
+          setFilling(null);
+          // Off the address too, or reloading the page would open the sheet again.
+          if (params.fill) router.setParams({ fill: undefined, day: undefined });
+        }}
       />
       <EntrySheet
         target={entry}
         categories={categories}
         nearby={blocks}
+        recent={recent}
         onClose={() => setEntry(null)}
         onSave={async (input, id) => {
           if (id) await update(id, input);
           else await add(input);
-          toast(id ? 'Entry updated.' : 'Entry added.');
+          const category = categories.find((c) => c.id === input.categoryId);
+          const length = formatDuration(differenceInMinutes(new Date(input.endTime), new Date(input.startTime)));
+          toast(`${id ? 'Updated' : 'Added'} ${category?.name ?? 'entry'}, ${length}.`, { icon: category });
         }}
         onDelete={deleteEntry}
       />

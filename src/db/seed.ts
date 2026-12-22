@@ -11,6 +11,5 @@ export async function seedIfEmpty(db: SQLiteDatabase): Promise<void> {
       await db.runAsync('INSERT INTO categories (name, color, is_active) VALUES (?, ?, 1)', [cat.name, cat.color]);
     }
     await db.runAsync('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', ['currency', 'PHP']);
-    await db.runAsync('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', ['reminder_time', '23:30']);
   });
 }

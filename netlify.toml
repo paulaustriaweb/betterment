@@ -31,6 +31,12 @@
   [headers.values]
     Content-Type = "application/manifest+json"
 
+# So an iPhone offers "Add to Calendar" instead of showing text.
+[[headers]]
+  for = "/alarms/*"
+  [headers.values]
+    Content-Type = "text/calendar; charset=utf-8"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

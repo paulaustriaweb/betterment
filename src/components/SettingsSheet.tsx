@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { useNightRing } from '@/hooks/useNightRing';
 import { useSetting } from '@/hooks/useSettings';
 import { colors, radius, type } from '@/lib/colors';
 import { formatCurrency, isValidCurrency } from '@/lib/currency';
 import { setHapticsEnabled } from '@/lib/haptics';
-import { remindersSupported } from '@/lib/notifications';
+import { RING_TIMES } from '@/lib/nightRing';
 import { formatDuration } from '@/lib/time';
 import { Banner } from './Banner';
 import { DataRows } from './DataRows';
@@ -65,8 +66,7 @@ export function SettingsSheet({
   onOpenCategories: () => void;
 }) {
   const [currency, setCurrency] = useSetting('currency', 'PHP');
-  const [reminderTime] = useSetting('reminder_time', '23:30');
-  const [reminderOn] = useSetting('reminder_enabled', '0');
+  const ring = useNightRing();
   const [weekStart, setWeekStart] = useSetting('week_starts_on', '0');
   const [defaultDuration, setDefaultDuration] = useSetting('default_duration', '60');
   const [nightEnds, setNightEnds] = useSetting('night_ends', '5');
@@ -118,8 +118,8 @@ export function SettingsSheet({
       />
       <Row
         icon={<BellIcon color={colors.inkSoft} size={20} />}
-        title="Nightly reminder"
-        value={remindersSupported ? (reminderOn === '1' ? reminderTime : 'Off') : 'Not on web'}
+        title="Nightly question"
+        value={ring.on ? RING_TIMES.find((t) => t.key === ring.time)?.label : 'Off'}
         onPress={onOpenReminder}
       />
 

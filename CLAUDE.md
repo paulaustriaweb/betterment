@@ -87,6 +87,8 @@ Light only. No gradients, glass, emoji icons or shadows. Icons are 2px-stroke `r
 
 ### Interaction
 - **Gaps are rows in the day**, where they happened, and tapping one opens `FillInSheet` on it.
+- **The toast** (`ToastView`) drops in as a dot with its icon and opens into a pill. The line under
+  it is the timer itself; holding it pauses, a flick dismisses. Pass `icon` to say what it's about.
 - **Undo over confirm:** deletes happen at once with Undo in a 6s toast. Only restore and erase
   ask first.
 - Rows: tap to edit, swipe left to delete. Edit sheets also carry a Delete button, because a
@@ -196,7 +198,7 @@ settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
--- seeded on first run: currency='PHP', reminder_time='23:30'
+-- seeded on first run: currency='PHP'. Everything else falls back in useSetting.
 ```
 Timestamps: ISO 8601 strings, local time. Amounts: plain `REAL`, no currency symbol stored — `settings.currency` drives display formatting via `lib/currency.ts`. This is what makes the app portable without adding real multi-user complexity: someone else clones it, changes one setting, done.
 
@@ -233,9 +235,21 @@ Four tabs: **Today · Trends · Money · Goals.** Settings is the gear on Today.
 ### Goals
 - Nearest date first with days left; done ones listed below
 
-### Nightly reminder
-- Local notification, native only; tapping it opens Today already filling in.
-- iOS gives home-screen web apps no scheduled notifications, so it can't fire where the app ships.
+### Nightly question (`NightRing`, "Nightly question" in Settings)
+- At 12 AM by default (9 PM – 1 AM) it rings and asks what the day was; **Fill in the day** opens
+  Today on the day that just ended. Once a night, and only if 30m+ is unlogged. Waits for any
+  open sheet to close (`lib/openSheets.ts`).
+- **It can only ring while the app is open.** Opened within three hours after, it asks then.
+  Ringtones are synthesised (`lib/ringtone.web.ts`), and silent until the page has been tapped.
+- For a closed app: a repeating calendar alert from `public/alarms/*.ics`, one static file per
+  time in `RING_TIMES`. Static on purpose: iOS home-screen apps can't open a generated file.
+- Native uses a local notification instead (`lib/notifications.ts`), off until switched on.
+
+### Missed days (`MissedDays`)
+- Finished days in the past week where no entry begins, offered at the top of Today: fill in or skip.
+
+### "Other"
+- Logging it asks what it was, offering past notes (`lib/otherNotes.ts`). Never required.
 
 ---
 
@@ -322,7 +336,7 @@ build been opened on an actual iPhone yet — that is the one remaining check th
 because iOS Safari is the shipping platform and it is the browser least like the one it was
 tested in.
 
-`tsc`, `expo lint`, 138 Jest tests and `expo export --platform web` are all clean.
+`tsc`, `expo lint`, 146 Jest tests and `expo export --platform web` are all clean.
 Tests cover `lib/` only — the date arithmetic, gap detection, money sums, goal countdowns,
 currency validation, backup-file validation. There are no component tests; the UI was checked by using it.
 
@@ -466,6 +480,8 @@ of them will reintroduce a failure that took a long time to find.
 - **Inserts are idempotent** (`src/db/*.ts`) — the duplicate check and the insert are one
   `INSERT … SELECT … WHERE NOT EXISTS` statement, so two async saves can't both pass it.
   Submits go through `useSubmitGuard`, which ignores a tap while a save is in flight.
+- **No `tabBarItemStyle` padding.** It adds to the tab's own and squeezes the label: half of it was
+  cut off on phones. Measure `scrollHeight` against the box, don't trust its bottom edge.
 - **The toast is not a Modal.** A Modal on web is a full-screen layer and swallowed every
   tap while a toast was up. `ToastLayer` is a pass-through strip at the top.
 - **Today waits for its data before opening the fill-in sheet**, and the sheet works from a

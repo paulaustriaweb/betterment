@@ -79,6 +79,7 @@ export default function MoneyScreen() {
       await remove(gone.id);
       setSheetOpen(false);
       toast(`Deleted ${transactionLabel(gone)}.`, {
+        icon: 'removed',
         action: {
           label: 'Undo',
           onPress: () =>

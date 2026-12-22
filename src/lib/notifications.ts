@@ -13,7 +13,7 @@ if (remindersSupported) {
     handleNotification: async () => ({
       shouldShowBanner: true,
       shouldShowList: true,
-      shouldPlaySound: false,
+      shouldPlaySound: true,
       shouldSetBadge: false,
     }),
   });
@@ -35,7 +35,7 @@ export async function ensurePermission(): Promise<boolean> {
 /**
  * One daily reminder, replacing any previous one. iOS will not let this override
  * silent mode or force interaction — it's a nudge, not an alarm. The pressure
- * comes from the gaps on Your day.
+ * comes from the gaps on Today.
  */
 export async function scheduleNightlyReminder(hour: number, minute: number): Promise<boolean> {
   if (!remindersSupported) return false;
@@ -46,7 +46,7 @@ export async function scheduleNightlyReminder(hour: number, minute: number): Pro
     content: {
       title: 'How did today actually go?',
       body: 'Log tonight before the day blurs.',
-      data: { route: '/log' },
+      sound: true,
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DAILY,
@@ -60,15 +60,4 @@ export async function scheduleNightlyReminder(hour: number, minute: number): Pro
 export async function cancelNightlyReminder(): Promise<void> {
   if (!remindersSupported) return;
   await Notifications.cancelAllScheduledNotificationsAsync();
-}
-
-/** "23:30" -> { hour: 23, minute: 30 }. Falls back to 11:30 PM on bad input. */
-export function parseReminderTime(value: string): { hour: number; minute: number } {
-  const [h, m] = value.split(':').map(Number);
-  if (Number.isNaN(h) || Number.isNaN(m)) return { hour: 23, minute: 30 };
-  return { hour: h, minute: m };
-}
-
-export function formatReminderTime(hour: number, minute: number): string {
-  return `${hour}:${minute < 10 ? `0${minute}` : minute}`;
 }

@@ -4,17 +4,19 @@ import { differenceInMinutes } from 'date-fns/differenceInMinutes';
 import { format } from 'date-fns/format';
 import { isSameDay } from 'date-fns/isSameDay';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { TimeBlockInput } from '@/db/timeBlocks';
 import { useSubmitGuard } from '@/hooks/useSubmitGuard';
-import { colors, radius, type } from '@/lib/colors';
+import { colors, type } from '@/lib/colors';
 import * as haptics from '@/lib/haptics';
+import { needsNote, recentNotes } from '@/lib/otherNotes';
 import { detectOverlap, formatDuration, formatSpan, type Stretch } from '@/lib/time';
 import { clockAfter, clockNear } from '@/lib/timeInput';
 import type { Category, TimeBlock } from '@/lib/types';
 import { ActivityGrid } from './ActivityGrid';
 import { Banner } from './Banner';
+import { NoteField } from './NoteField';
 import { TimeField } from './TimeField';
 import { PrimaryButton, Sheet, TextButton } from './ui';
 
@@ -32,6 +34,8 @@ interface Props {
   categories: Category[];
   /** Entries around it, to warn about overlaps. */
   nearby: TimeBlock[];
+  /** The last few weeks, for notes written on Other before. */
+  recent: TimeBlock[];
   onClose: () => void;
   /** Rejects on a failed write; the sheet stays open and says so. */
   onSave: (input: TimeBlockInput, id?: number) => Promise<void>;
@@ -39,7 +43,7 @@ interface Props {
 }
 
 /** One entry by hand. Start and end are absolute moments, so crossing midnight is safe. */
-export function EntrySheet({ target, categories, nearby, onClose, onSave, onDelete }: Props) {
+export function EntrySheet({ target, categories, nearby, recent, onClose, onSave, onDelete }: Props) {
   const [from, setFrom] = useState(() => new Date());
   const [to, setTo] = useState(() => new Date());
   const [categoryId, setCategoryId] = useState<number | null>(null);
@@ -64,6 +68,8 @@ export function EntrySheet({ target, categories, nearby, onClose, onSave, onDele
   }
 
   const minutes = differenceInMinutes(to, from);
+  const category = categories.find((c) => c.id === categoryId);
+  const asks = needsNote(category);
   const overlap = detectOverlap(nearby, from, to, editing?.id);
   const overlapName = categories.find((c) => c.id === overlap?.categoryId)?.name ?? 'another entry';
 
@@ -158,16 +164,14 @@ export function EntrySheet({ target, categories, nearby, onClose, onSave, onDele
         </Text>
       ) : null}
 
-      <TextInput
-        style={styles.note}
-        value={note}
-        onChangeText={setNote}
-        placeholder="Add a note"
-        placeholderTextColor={colors.inkSoft}
-        returnKeyType="done"
-        maxLength={200}
-        accessibilityLabel="Note"
-      />
+      <View style={styles.note}>
+        <NoteField
+          value={note}
+          onChange={setNote}
+          placeholder={asks ? 'What was it?' : 'Add a note'}
+          suggestions={asks && category ? recentNotes(recent, category.id) : []}
+        />
+      </View>
 
       {notice ? (
         <View style={styles.notice}>
@@ -181,15 +185,6 @@ export function EntrySheet({ target, categories, nearby, onClose, onSave, onDele
 const styles = StyleSheet.create({
   times: { flexDirection: 'row', gap: 10, marginTop: 14 },
   overlap: { ...type.sub, color: colors.roseDeep, marginTop: 10, lineHeight: 20 },
-  note: {
-    ...type.body,
-    fontWeight: '400',
-    color: colors.ink,
-    backgroundColor: colors.well,
-    borderRadius: radius.control,
-    minHeight: 48,
-    paddingHorizontal: 14,
-    marginTop: 10,
-  },
+  note: { marginTop: 10 },
   notice: { marginTop: 12 },
 });

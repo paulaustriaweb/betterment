@@ -55,6 +55,7 @@ export default function GoalsScreen() {
       await remove(goal.id);
       setSheetOpen(false);
       toast(`Deleted "${goal.title}".`, {
+        icon: 'removed',
         action: {
           label: 'Undo',
           onPress: async () => {

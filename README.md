@@ -20,7 +20,7 @@ No streaks. No badges. Just an honest answer to "where did today go?"
 
 **Settings** — currency, activities, when your day ends, and a JSON backup you can restore from. Nothing personal is hardcoded; clone it, set your currency, rename the activities you don't want, and it's yours.
 
-**Nightly reminder** — one local notification, configurable, that opens straight into filling in the day. Native only; see the tradeoffs below.
+**Nightly question** — at midnight, or a time you pick, the app rings and asks what you did that day, then opens straight into filling it in. Pick a ringtone; a day you missed entirely is offered again the next time you look. It rings only while the app is open, see the tradeoffs below.
 
 ---
 
@@ -92,9 +92,9 @@ This was built in six days against a fixed deadline, and the schedule shaped it.
 
 The biggest compromise: **there are no component tests.** The test suite covers `lib/` — the date arithmetic, gap detection, money sums — because that's where a silent off-by-one destroys the app's entire premise. The UI was verified by using it on a real device instead. At this scope that's the right trade, but it's a trade, not a principle.
 
-The second: the **nightly reminder is the weakest part of the design and always was.** iOS won't let a local notification override silent mode or demand a response. It's a nudge. The actual pressure comes from opening Today and seeing three gray hours where your evening went — which is why that interaction got the engineering attention and the notification got a checkbox.
+The second: the **nightly question is the weakest part of the design and always was.** iOS won't let a local notification override silent mode or demand a response. It's a nudge. The actual pressure comes from opening Today and seeing three gray hours where your evening went — which is why that interaction got the engineering attention and the notification got a checkbox.
 
-Shipping as a web app makes that worse rather than better: **iOS gives a home-screen web app no scheduled notifications at all**, so the reminder is dead on the platform the app actually runs on. The sheet says so plainly instead of pretending to work. (Haptics survive — `expo-haptics` fakes them on iOS Safari with a hidden switch toggle.) That's the price of the only free route to an installable app, and the gaps on Today were always the part carrying the weight.
+Shipping as a web app makes that worse rather than better: **iOS gives a home-screen web app no scheduled notifications at all**, so the app can ring only while it's open. Opened later that night, it asks then. For a closed app, Settings offers a repeating calendar alert, and says plainly why it's needed. (Haptics survive — `expo-haptics` fakes them on iOS Safari with a hidden switch toggle.) That's the price of the only free route to an installable app, and the gaps on Today were always the part carrying the weight.
 
 ## Not built (deliberately)
 

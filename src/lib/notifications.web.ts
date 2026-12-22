@@ -14,14 +14,3 @@ export async function scheduleNightlyReminder(_hour: number, _minute: number): P
 }
 
 export async function cancelNightlyReminder(): Promise<void> {}
-
-/** "23:30" -> { hour: 23, minute: 30 }. Falls back to 11:30 PM on bad input. */
-export function parseReminderTime(value: string): { hour: number; minute: number } {
-  const [h, m] = value.split(':').map(Number);
-  if (Number.isNaN(h) || Number.isNaN(m)) return { hour: 23, minute: 30 };
-  return { hour: h, minute: m };
-}
-
-export function formatReminderTime(hour: number, minute: number): string {
-  return `${hour}:${minute < 10 ? `0${minute}` : minute}`;
-}

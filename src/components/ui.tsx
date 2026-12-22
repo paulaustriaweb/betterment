@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, radius, spacing, type } from '@/lib/colors';
+import { useCountedSheet } from '@/lib/openSheets';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, MinusIcon, PlusIcon } from './icons';
 
 /** Every tab: a title, content that scrolls, and at most one action pinned below it. */
@@ -325,6 +326,7 @@ export function Sheet({
   subtitle,
   onClose,
   footer,
+  counted = true,
   children,
 }: {
   visible: boolean;
@@ -332,9 +334,12 @@ export function Sheet({
   subtitle?: string;
   onClose: () => void;
   footer?: ReactNode;
+  /** False only for the nightly ring, which waits for every other sheet. */
+  counted?: boolean;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  useCountedSheet(counted && visible);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />

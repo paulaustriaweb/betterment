@@ -16,11 +16,12 @@ export default function TabsLayout() {
           backgroundColor: colors.surface,
           borderTopColor: colors.line,
           elevation: 0,
-          // The default is too short for a label at a readable size.
-          height: 58 + insets.bottom,
+          // Icon 28 + label 16 + the tab's own padding 10, with room to spare.
+          height: 62 + insets.bottom,
         },
-        tabBarItemStyle: { paddingVertical: 5 },
-        tabBarLabelStyle: { fontSize: 11.5, fontWeight: '600' },
+        // No padding on tabBarItemStyle: it comes on top of the tab's own, and the label is
+        // what gives way — its bottom half was cut off on phones. flexShrink guards that.
+        tabBarLabelStyle: { fontSize: 11.5, lineHeight: 16, fontWeight: '600', flexShrink: 0 },
         sceneStyle: { backgroundColor: colors.ground },
       }}
     >

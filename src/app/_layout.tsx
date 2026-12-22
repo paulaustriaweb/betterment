@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 
 import { ErrorScreen } from '@/components/ErrorScreen';
+import { NightRing } from '@/components/NightRing';
 import { ToastProvider } from '@/components/Toast';
 import { listCategories } from '@/db/categories';
 import { ALREADY_OPEN, initDb } from '@/db/init';
@@ -104,6 +105,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}>
             <Stack.Screen name="(tabs)" />
           </Stack>
+          <NightRing />
         </ToastProvider>
       ) : null}
     </>

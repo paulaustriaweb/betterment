@@ -8,7 +8,7 @@ import { View } from 'react-native';
  * dead for six seconds. This strip is only as tall as the toast, and box-none lets
  * taps through everywhere the toast isn't.
  *
- * Portalled to <body> with a z-index so it still floats above open sheets, which
+ * Portalled to <body> above 9999, the z-index of an open sheet, which
  * react-native-web also portals there.
  *
  * An open sheet traps focus: a press that moves focus outside it gets focus yanked
@@ -18,7 +18,7 @@ import { View } from 'react-native';
 export function ToastLayer({ children }: { children: ReactNode }) {
   return createPortal(
     <div
-      style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000, pointerEvents: 'none' }}
+      style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 10000, pointerEvents: 'none' }}
       onMouseDown={(event) => event.preventDefault()}
     >
       <View pointerEvents="box-none">{children}</View>
